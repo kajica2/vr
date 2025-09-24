@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Healing Protocol - Curated Tools & Resources</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a237e 50%, #004d40 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(15px);
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            background: linear-gradient(90deg, #00ff88, #0088ff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            animation: gradient-shift 3s ease infinite;
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(30deg); }
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.2em;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Navigation */
+        .nav-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            flex-wrap: wrap;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn:hover {
+            background: rgba(0, 255, 136, 0.2);
+            border-color: #00ff88;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(45deg, #00ff88, #0088ff);
+            border: none;
+            font-weight: bold;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        /* Category Tabs */
+        .category-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .category-tab {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            font-size: 0.95em;
+        }
+
+        .category-tab:hover {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: rgba(0, 255, 136, 0.3);
+        }
+
+        .category-tab.active {
+            background: linear-gradient(45deg, rgba(0, 255, 136, 0.3), rgba(0, 136, 255, 0.3));
+            border-color: #00ff88;
+            font-weight: bold;
+        }
+
+        /* Tools Grid */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        /* Tool Card */
+        .tool-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tool-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #00ff88, #0088ff, #ff00ff);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 255, 136, 0.2);
+            border-color: rgba(0, 255, 136, 0.3);
+        }
+
+        .tool-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .tool-header {
+            display: flex;
+            align-items: start;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .tool-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 136, 255, 0.2));
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            flex-shrink: 0;
+        }
+
+        .tool-title {
+            flex: 1;
+        }
+
+        .tool-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #00ff88;
+            margin-bottom: 5px;
+        }
+
+        .tool-category {
+            font-size: 0.85em;
+            opacity: 0.7;
+            display: inline-block;
+            padding: 3px 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+        }
+
+        .tool-description {
+            margin-bottom: 20px;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+
+        .tool-features {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+
+        .tool-features li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+            opacity: 0.85;
+            font-size: 0.95em;
+        }
+
+        .tool-features li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .tool-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .tag {
+            background: rgba(0, 255, 136, 0.1);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        .tool-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.95em;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #00ff88, #0088ff);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0, 255, 136, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Resources Section */
+        .resources-section {
+            margin-top: 60px;
+            padding-top: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            font-size: 2.5em;
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #00ff88, #0088ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            opacity: 0.8;
+            margin-bottom: 40px;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Resource Categories */
+        .resource-categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+
+        .resource-category {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .resource-category h3 {
+            color: #00ff88;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .resource-list {
+            list-style: none;
+        }
+
+        .resource-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .resource-list li:last-child {
+            border-bottom: none;
+        }
+
+        .resource-link {
+            color: #fff;
+            text-decoration: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            padding: 5px;
+        }
+
+        .resource-link:hover {
+            color: #00ff88;
+            transform: translateX(5px);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 40px;
+            margin-top: 80px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .footer p {
+            opacity: 0.7;
+        }
+
+        /* Search Bar */
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 30px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            color: white;
+            font-size: 1em;
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #00ff88;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(45deg, #00ff88, #0088ff);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .tools-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .category-tabs {
+                flex-wrap: nowrap;
+                overflow-x: scroll;
+            }
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #00ff88;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            border-radius: 10px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-left: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .new-badge {
+            background: linear-gradient(45deg, #ff4444, #ff8800);
+        }
+
+        .popular-badge {
+            background: linear-gradient(45deg, #ffd700, #ffaa00);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🔧 Curated Tools & Resources</h1>
+        <p>Essential tools, libraries, and resources for VR healing experiences and WebXR development</p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-container">
+        <a href="index.html" class="nav-btn">🏠 Home</a>
+        <a href="collaborative-hub.html" class="nav-btn">🤝 Collaborative Hub</a>
+        <a href="scripts-gallery.html" class="nav-btn">📚 Scripts Gallery</a>
+        <a href="#" class="nav-btn active">🔧 Tools & Resources</a>
+        <a href="webxr-test-suite.html" class="nav-btn">🧪 WebXR Test</a>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Search Bar -->
+        <div class="search-container">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search tools and resources...">
+            <button class="search-btn" onclick="searchTools()">🔍</button>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="category-tabs">
+            <div class="category-tab active" onclick="filterCategory('all')">All Tools</div>
+            <div class="category-tab" onclick="filterCategory('vr-frameworks')">VR Frameworks</div>
+            <div class="category-tab" onclick="filterCategory('3d-libraries')">3D Libraries</div>
+            <div class="category-tab" onclick="filterCategory('audio')">Audio & Sound</div>
+            <div class="category-tab" onclick="filterCategory('healing')">Healing Tech</div>
+            <div class="category-tab" onclick="filterCategory('development')">Development</div>
+            <div class="category-tab" onclick="filterCategory('assets')">Assets & Models</div>
+        </div>
+
+        <!-- Tools Grid -->
+        <div class="tools-grid" id="toolsGrid">
+            <!-- Three.js -->
+            <div class="tool-card" data-category="3d-libraries">
+                <div class="tool-header">
+                    <div class="tool-icon">🎨</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Three.js</div>
+                        <span class="tool-category">3D Graphics Library</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    The most popular JavaScript 3D library. Powers the core rendering engine of our VR Healing Protocol with WebGL support.
+                </p>
+                <ul class="tool-features">
+                    <li>WebXR support out of the box</li>
+                    <li>Extensive material and geometry systems</li>
+                    <li>Post-processing effects</li>
+                    <li>Physics integration ready</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">WebGL</span>
+                    <span class="tag">WebXR</span>
+                    <span class="tag">3D Graphics</span>
+                    <span class="tag">Open Source</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://threejs.org" target="_blank" class="btn btn-primary">Visit Site</a>
+                    <a href="https://github.com/mrdoob/three.js" target="_blank" class="btn btn-secondary">GitHub</a>
+                </div>
+            </div>
+
+            <!-- A-Frame -->
+            <div class="tool-card" data-category="vr-frameworks">
+                <div class="tool-header">
+                    <div class="tool-icon">🥽</div>
+                    <div class="tool-title">
+                        <div class="tool-name">A-Frame <span class="badge popular-badge">Popular</span></div>
+                        <span class="tool-category">WebXR Framework</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Mozilla's web framework for building virtual reality experiences. Declarative HTML-like syntax makes VR accessible to web developers.
+                </p>
+                <ul class="tool-features">
+                    <li>Entity-Component-System architecture</li>
+                    <li>Cross-platform WebXR support</li>
+                    <li>Visual inspector for debugging</li>
+                    <li>Large ecosystem of components</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">WebXR</span>
+                    <span class="tag">VR</span>
+                    <span class="tag">AR</span>
+                    <span class="tag">HTML</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://aframe.io" target="_blank" class="btn btn-primary">Visit Site</a>
+                    <a href="https://aframe.io/examples/" target="_blank" class="btn btn-secondary">Examples</a>
+                </div>
+            </div>
+
+            <!-- Tone.js -->
+            <div class="tool-card" data-category="audio">
+                <div class="tool-header">
+                    <div class="tool-icon">🎵</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Tone.js</div>
+                        <span class="tool-category">Web Audio Framework</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Framework for creating interactive music and spatial audio in the browser. Perfect for healing frequencies and binaural beats.
+                </p>
+                <ul class="tool-features">
+                    <li>Spatial audio positioning</li>
+                    <li>Synthesizers and effects</li>
+                    <li>Scheduling and sequencing</li>
+                    <li>Sample playback and manipulation</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">Web Audio</span>
+                    <span class="tag">Music</span>
+                    <span class="tag">Synthesis</span>
+                    <span class="tag">Effects</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://tonejs.github.io" target="_blank" class="btn btn-primary">Visit Site</a>
+                    <a href="https://tonejs.github.io/demos" target="_blank" class="btn btn-secondary">Demos</a>
+                </div>
+            </div>
+
+            <!-- Cannon-ES -->
+            <div class="tool-card" data-category="3d-libraries">
+                <div class="tool-header">
+                    <div class="tool-icon">⚡</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Cannon-ES</div>
+                        <span class="tool-category">Physics Engine</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Lightweight 3D physics engine for the web. Provides realistic physics simulations for particles and sacred geometry interactions.
+                </p>
+                <ul class="tool-features">
+                    <li>Rigid body dynamics</li>
+                    <li>Collision detection</li>
+                    <li>Constraints and springs</li>
+                    <li>Optimized for web performance</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">Physics</span>
+                    <span class="tag">3D</span>
+                    <span class="tag">Simulation</span>
+                    <span class="tag">JavaScript</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://pmndrs.github.io/cannon-es/" target="_blank" class="btn btn-primary">Documentation</a>
+                    <a href="https://github.com/pmndrs/cannon-es" target="_blank" class="btn btn-secondary">GitHub</a>
+                </div>
+            </div>
+
+            <!-- React Three Fiber -->
+            <div class="tool-card" data-category="vr-frameworks">
+                <div class="tool-header">
+                    <div class="tool-icon">⚛️</div>
+                    <div class="tool-title">
+                        <div class="tool-name">React Three Fiber <span class="badge new-badge">NEW</span></div>
+                        <span class="tool-category">React 3D Library</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    React renderer for Three.js. Build your 3D scenes declaratively with reusable components using React.
+                </p>
+                <ul class="tool-features">
+                    <li>Declarative scene graphs</li>
+                    <li>React ecosystem integration</li>
+                    <li>Built-in performance optimizations</li>
+                    <li>XR support with @react-three/xr</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">React</span>
+                    <span class="tag">Three.js</span>
+                    <span class="tag">Components</span>
+                    <span class="tag">WebXR</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://docs.pmnd.rs/react-three-fiber" target="_blank" class="btn btn-primary">Documentation</a>
+                    <a href="https://codesandbox.io/s/rrppl0y8l4" target="_blank" class="btn btn-secondary">Try It</a>
+                </div>
+            </div>
+
+            <!-- Babylon.js -->
+            <div class="tool-card" data-category="vr-frameworks">
+                <div class="tool-header">
+                    <div class="tool-icon">🏛️</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Babylon.js</div>
+                        <span class="tool-category">3D Engine</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Powerful, beautiful, and simple 3D engine by Microsoft. Complete solution for WebXR applications with built-in physics.
+                </p>
+                <ul class="tool-features">
+                    <li>Advanced rendering pipeline</li>
+                    <li>Built-in physics engines</li>
+                    <li>Node material editor</li>
+                    <li>Playground for experimentation</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">3D Engine</span>
+                    <span class="tag">WebXR</span>
+                    <span class="tag">Microsoft</span>
+                    <span class="tag">TypeScript</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://www.babylonjs.com" target="_blank" class="btn btn-primary">Visit Site</a>
+                    <a href="https://playground.babylonjs.com" target="_blank" class="btn btn-secondary">Playground</a>
+                </div>
+            </div>
+
+            <!-- WebXR Device API -->
+            <div class="tool-card" data-category="vr-frameworks">
+                <div class="tool-header">
+                    <div class="tool-icon">🌐</div>
+                    <div class="tool-title">
+                        <div class="tool-name">WebXR Device API</div>
+                        <span class="tool-category">Web Standard</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    The official W3C standard for accessing VR and AR devices on the web. Foundation for all WebXR experiences.
+                </p>
+                <ul class="tool-features">
+                    <li>Cross-platform VR/AR support</li>
+                    <li>Hand tracking APIs</li>
+                    <li>Spatial tracking</li>
+                    <li>Input source handling</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">W3C Standard</span>
+                    <span class="tag">WebXR</span>
+                    <span class="tag">API</span>
+                    <span class="tag">Browser</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://immersiveweb.dev" target="_blank" class="btn btn-primary">Learn More</a>
+                    <a href="https://github.com/immersive-web" target="_blank" class="btn btn-secondary">GitHub</a>
+                </div>
+            </div>
+
+            <!-- Howler.js -->
+            <div class="tool-card" data-category="audio">
+                <div class="tool-header">
+                    <div class="tool-icon">🔊</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Howler.js</div>
+                        <span class="tool-category">Audio Library</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Modern web audio library that makes working with audio in JavaScript easy. Excellent for healing soundscapes and meditation audio.
+                </p>
+                <ul class="tool-features">
+                    <li>Spatial/stereo sound support</li>
+                    <li>Cross-browser compatibility</li>
+                    <li>Audio sprites support</li>
+                    <li>Automatic caching</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">Audio</span>
+                    <span class="tag">JavaScript</span>
+                    <span class="tag">Cross-browser</span>
+                    <span class="tag">Spatial</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://howlerjs.com" target="_blank" class="btn btn-primary">Visit Site</a>
+                    <a href="https://github.com/goldfire/howler.js" target="_blank" class="btn btn-secondary">GitHub</a>
+                </div>
+            </div>
+
+            <!-- GSAP -->
+            <div class="tool-card" data-category="3d-libraries">
+                <div class="tool-header">
+                    <div class="tool-icon">✨</div>
+                    <div class="tool-title">
+                        <div class="tool-name">GSAP</div>
+                        <span class="tool-category">Animation Library</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Professional-grade JavaScript animation library. Perfect for smooth transitions and complex animation sequences in VR.
+                </p>
+                <ul class="tool-features">
+                    <li>Timeline-based animations</li>
+                    <li>3D transforms support</li>
+                    <li>Performance optimized</li>
+                    <li>Plugin ecosystem</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">Animation</span>
+                    <span class="tag">JavaScript</span>
+                    <span class="tag">Performance</span>
+                    <span class="tag">Timeline</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://greensock.com/gsap" target="_blank" class="btn btn-primary">Visit Site</a>
+                    <a href="https://codepen.io/collection/AEbkkJ" target="_blank" class="btn btn-secondary">Examples</a>
+                </div>
+            </div>
+
+            <!-- Binaural.js -->
+            <div class="tool-card" data-category="healing">
+                <div class="tool-header">
+                    <div class="tool-icon">🎧</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Binaural.js</div>
+                        <span class="tool-category">Healing Audio</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    JavaScript library for generating binaural beats and isochronic tones. Essential for consciousness-altering healing frequencies.
+                </p>
+                <ul class="tool-features">
+                    <li>Binaural beat generation</li>
+                    <li>Isochronic tones</li>
+                    <li>Frequency modulation</li>
+                    <li>Brainwave entrainment</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">Binaural</span>
+                    <span class="tag">Healing</span>
+                    <span class="tag">Audio</span>
+                    <span class="tag">Meditation</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="#" onclick="alert('Demo coming soon!')" class="btn btn-primary">Demo</a>
+                    <a href="https://github.com/topics/binaural-beats" target="_blank" class="btn btn-secondary">Related</a>
+                </div>
+            </div>
+
+            <!-- Vite -->
+            <div class="tool-card" data-category="development">
+                <div class="tool-header">
+                    <div class="tool-icon">⚡</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Vite</div>
+                        <span class="tool-category">Build Tool</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Next-generation frontend tooling. Instant server start and lightning-fast HMR for rapid VR development iteration.
+                </p>
+                <ul class="tool-features">
+                    <li>Instant server start</li>
+                    <li>Lightning-fast HMR</li>
+                    <li>Optimized production builds</li>
+                    <li>TypeScript support</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">Build Tool</span>
+                    <span class="tag">Development</span>
+                    <span class="tag">Fast</span>
+                    <span class="tag">Modern</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://vitejs.dev" target="_blank" class="btn btn-primary">Visit Site</a>
+                    <a href="https://github.com/vitejs/vite" target="_blank" class="btn btn-secondary">GitHub</a>
+                </div>
+            </div>
+
+            <!-- Sketchfab -->
+            <div class="tool-card" data-category="assets">
+                <div class="tool-header">
+                    <div class="tool-icon">🎭</div>
+                    <div class="tool-title">
+                        <div class="tool-name">Sketchfab</div>
+                        <span class="tool-category">3D Models</span>
+                    </div>
+                </div>
+                <p class="tool-description">
+                    Platform for publishing and finding 3D models. Great source for sacred geometry models and healing environment assets.
+                </p>
+                <ul class="tool-features">
+                    <li>Millions of 3D models</li>
+                    <li>WebXR viewer support</li>
+                    <li>Model API access</li>
+                    <li>Download in multiple formats</li>
+                </ul>
+                <div class="tool-tags">
+                    <span class="tag">3D Models</span>
+                    <span class="tag">Assets</span>
+                    <span class="tag">Marketplace</span>
+                    <span class="tag">API</span>
+                </div>
+                <div class="tool-actions">
+                    <a href="https://sketchfab.com" target="_blank" class="btn btn-primary">Browse Models</a>
+                    <a href="https://sketchfab.com/developers" target="_blank" class="btn btn-secondary">API</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resources Section -->
+        <div class="resources-section">
+            <h2 class="section-title">📚 Additional Resources</h2>
+            <p class="section-subtitle">
+                Curated learning materials, documentation, and community resources for VR healing development
+            </p>
+
+            <div class="resource-categories">
+                <!-- Learning Resources -->
+                <div class="resource-category">
+                    <h3>🎓 Learning Resources</h3>
+                    <ul class="resource-list">
+                        <li>
+                            <a href="https://webxr.courses" target="_blank" class="resource-link">
+                                <span>WebXR Course</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://threejs-journey.com" target="_blank" class="resource-link">
+                                <span>Three.js Journey</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.youtube.com/c/SimonDevYT" target="_blank" class="resource-link">
+                                <span>SimonDev YouTube</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://discoverthreejs.com" target="_blank" class="resource-link">
+                                <span>Discover Three.js</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://immersiveweb.dev" target="_blank" class="resource-link">
+                                <span>Immersive Web Guide</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Documentation -->
+                <div class="resource-category">
+                    <h3>📖 Documentation</h3>
+                    <ul class="resource-list">
+                        <li>
+                            <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API" target="_blank" class="resource-link">
+                                <span>MDN WebXR Docs</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://threejs.org/docs" target="_blank" class="resource-link">
+                                <span>Three.js Documentation</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.w3.org/TR/webxr/" target="_blank" class="resource-link">
+                                <span>W3C WebXR Specification</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://developer.oculus.com/documentation/web/" target="_blank" class="resource-link">
+                                <span>Meta Quest Docs</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://web.dev/vr/" target="_blank" class="resource-link">
+                                <span>Google Web.dev VR</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Communities -->
+                <div class="resource-category">
+                    <h3>👥 Communities</h3>
+                    <ul class="resource-list">
+                        <li>
+                            <a href="https://discord.gg/webxr" target="_blank" class="resource-link">
+                                <span>WebXR Discord</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.reddit.com/r/WebXR/" target="_blank" class="resource-link">
+                                <span>r/WebXR Reddit</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://discourse.threejs.org" target="_blank" class="resource-link">
+                                <span>Three.js Forum</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://stackoverflow.com/questions/tagged/webxr" target="_blank" class="resource-link">
+                                <span>Stack Overflow</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://twitter.com/hashtag/webxr" target="_blank" class="resource-link">
+                                <span>#WebXR Twitter</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Healing Tech -->
+                <div class="resource-category">
+                    <h3>💚 Healing Technology</h3>
+                    <ul class="resource-list">
+                        <li>
+                            <a href="https://www.heartmath.org" target="_blank" class="resource-link">
+                                <span>HeartMath Institute</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.monroeinstitute.org" target="_blank" class="resource-link">
+                                <span>Monroe Institute</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://attunedvibrations.com/solfeggio/" target="_blank" class="resource-link">
+                                <span>Solfeggio Frequencies</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://sacredgeometry.academy" target="_blank" class="resource-link">
+                                <span>Sacred Geometry Academy</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.binauralbeatsmeditation.com" target="_blank" class="resource-link">
+                                <span>Binaural Beats Guide</span>
+                                <span>→</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>🔮 VR Healing Protocol - Curated Tools & Resources</p>
+        <p style="margin-top: 10px; font-size: 0.9em;">
+            Empowering developers to create transformative healing experiences in virtual reality
+        </p>
+    </div>
+
+    <script>
+        // Search functionality
+        function searchTools() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const toolCards = document.querySelectorAll('.tool-card');
+
+            toolCards.forEach(card => {
+                const text = card.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Filter by category
+        function filterCategory(category) {
+            const tabs = document.querySelectorAll('.category-tab');
+            const toolCards = document.querySelectorAll('.tool-card');
+
+            // Update active tab
+            tabs.forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.textContent.toLowerCase().includes(category.replace('-', ' ')) ||
+                    (category === 'all' && tab.textContent === 'All Tools')) {
+                    tab.classList.add('active');
+                }
+            });
+
+            // Filter cards
+            toolCards.forEach(card => {
+                if (category === 'all' || card.dataset.category === category) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Add search on Enter key
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchTools();
+            }
+        });
+
+        // Smooth scroll to sections
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        // Add some animation on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observe all tool cards
+        document.querySelectorAll('.tool-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(20px)';
+            card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>

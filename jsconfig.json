@@ -1,0 +1,50 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@three": ["src/three-unified.js"],
+      "@core/*": ["src/core/*"],
+      "@scenes/*": ["src/scenes/*"],
+      "@systems/*": ["src/systems/*"],
+      "@game/*": ["src/game/*"],
+      "@audio/*": ["src/audio/*"],
+      "@geometry/*": ["src/geometry/*"],
+      "@physics/*": ["src/physics/*"],
+      "@utils/*": ["src/utils/*"],
+      "@components/*": ["src/components/*"]
+    },
+    "typeRoots": ["./node_modules/@types", "./types"],
+    "types": ["vite/client", "three"]
+  },
+  "include": [
+    "src/**/*.js",
+    "src/**/*.jsx",
+    "config/**/*.js",
+    "scripts/**/*.js",
+    "tests/**/*.js",
+    "types/**/*.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    ".vite",
+    "**/*.min.js",
+    "public/libs/**"
+  ]
+}

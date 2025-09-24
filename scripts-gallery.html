@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Scripts Gallery - Interactive WebXR Experiences</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo::before {
+            content: '🥽';
+            -webkit-text-fill-color: initial;
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 500px;
+            margin: 0 40px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 50px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* Categories */
+        .categories {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .category-tag {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .category-tag:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .category-tag.active {
+            background: #667eea;
+            color: white;
+            border-color: #5468d4;
+        }
+
+        /* Scripts Grid */
+        .scripts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .script-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .script-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .script-preview {
+            height: 180px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .script-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .script-icon {
+            font-size: 48px;
+            opacity: 0.8;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .script-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 12px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .script-content {
+            padding: 20px;
+        }
+
+        .script-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        .script-description {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .script-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .script-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .script-tag {
+            padding: 4px 10px;
+            background: #f0f2f5;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .script-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 13px;
+            color: #888;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Modal for iframe */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            position: relative;
+            width: 90%;
+            height: 90%;
+            max-width: 1400px;
+            margin: 2.5% auto;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .modal-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .close-modal {
+            background: rgba(255, 0, 0, 0.5);
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .modal-iframe {
+            width: 100%;
+            height: calc(100% - 60px);
+            border: none;
+        }
+
+        /* Loading spinner */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 30px 0;
+        }
+
+        .page-btn {
+            padding: 10px 15px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            min-width: 40px;
+        }
+
+        .page-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .page-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .search-bar {
+                margin: 0;
+                width: 100%;
+            }
+
+            .scripts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">VR Scripts Gallery</div>
+
+            <div class="search-bar">
+                <input type="text" class="search-input" placeholder="Search scripts..." id="searchInput">
+            </div>
+
+            <div class="filters">
+                <button class="filter-btn active" data-sort="popular">
+                    🔥 Popular
+                </button>
+                <button class="filter-btn" data-sort="newest">
+                    ✨ Newest
+                </button>
+                <button class="filter-btn" data-sort="updated">
+                    🔄 Updated
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Categories -->
+        <div class="categories">
+            <div class="category-tag active" data-category="all">All Scripts</div>
+            <div class="category-tag" data-category="healing">🧘 Healing</div>
+            <div class="category-tag" data-category="meditation">🕉️ Meditation</div>
+            <div class="category-tag" data-category="visualization">🎨 Visualization</div>
+            <div class="category-tag" data-category="interactive">🎮 Interactive</div>
+            <div class="category-tag" data-category="educational">📚 Educational</div>
+            <div class="category-tag" data-category="games">🎯 Games</div>
+            <div class="category-tag" data-category="tools">🔧 Tools</div>
+        </div>
+
+        <!-- Scripts Grid -->
+        <div class="scripts-grid" id="scriptsGrid">
+            <!-- Scripts will be loaded here -->
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading" style="display: none;">
+            <div class="spinner"></div>
+            Loading scripts...
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination">
+            <button class="page-btn" id="prevPage">←</button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <button class="page-btn">4</button>
+            <button class="page-btn">5</button>
+            <button class="page-btn" id="nextPage">→</button>
+        </div>
+    </div>
+
+    <!-- Modal for iframe -->
+    <div class="modal" id="scriptModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">Script Title</div>
+                <div class="modal-controls">
+                    <button class="modal-btn" id="fullscreenBtn">⛶ Fullscreen</button>
+                    <button class="modal-btn" id="newTabBtn">↗️ New Tab</button>
+                    <button class="modal-btn close-modal" id="closeModal">✕</button>
+                </div>
+            </div>
+            <iframe class="modal-iframe" id="scriptIframe"></iframe>
+        </div>
+    </div>
+
+    <script>
+        // Sample scripts data
+        const scripts = [
+            {
+                id: 1,
+                title: 'VR Healing Protocol',
+                description: 'Immersive 3D spatial healing experience with sacred geometry and binaural audio',
+                category: 'healing',
+                icon: '🔮',
+                url: '/index.html',
+                tags: ['WebXR', 'Healing', 'Meditation'],
+                views: 2450,
+                likes: 187,
+                badge: 'Featured'
+            },
+            {
+                id: 2,
+                title: 'WebXR Test Suite',
+                description: 'Comprehensive testing tool for WebXR capabilities and device compatibility',
+                category: 'tools',
+                icon: '🧪',
+                url: '/webxr-test-suite.html',
+                tags: ['Testing', 'WebXR', 'Tools'],
+                views: 1823,
+                likes: 145
+            },
+            {
+                id: 3,
+                title: 'Chakra Meditation',
+                description: 'Interactive chakra alignment and energy balancing visualization',
+                category: 'meditation',
+                icon: '🌈',
+                url: '/index.html#chakra',
+                tags: ['Chakra', 'Energy', 'Meditation'],
+                views: 3291,
+                likes: 256,
+                badge: 'Popular'
+            },
+            {
+                id: 4,
+                title: 'Sacred Geometry Explorer',
+                description: 'Explore Platonic solids and sacred geometric patterns in 3D space',
+                category: 'visualization',
+                icon: '🔷',
+                url: '/index.html#geometry',
+                tags: ['Geometry', '3D', 'Education'],
+                views: 1567,
+                likes: 123
+            },
+            {
+                id: 5,
+                title: 'Breathing Guide VR',
+                description: 'Guided breathing exercises with visual and haptic feedback',
+                category: 'healing',
+                icon: '💨',
+                url: '/index.html#breathing',
+                tags: ['Breathing', 'Relaxation', 'Health'],
+                views: 2103,
+                likes: 198,
+                badge: 'New'
+            },
+            {
+                id: 6,
+                title: 'Particle Flow Meditation',
+                description: 'Mesmerizing particle systems for deep meditation and focus',
+                category: 'meditation',
+                icon: '✨',
+                url: '/index.html#particles',
+                tags: ['Particles', 'Visual', 'Calm'],
+                views: 1892,
+                likes: 167
+            },
+            {
+                id: 7,
+                title: 'VR Sound Bath',
+                description: 'Immersive spatial audio experience with healing frequencies',
+                category: 'healing',
+                icon: '🎵',
+                url: '/index.html#audio',
+                tags: ['Audio', 'Healing', '432Hz'],
+                views: 2677,
+                likes: 234,
+                badge: 'Premium'
+            },
+            {
+                id: 8,
+                title: 'Energy Field Visualizer',
+                description: 'Visualize and interact with energy fields and auras',
+                category: 'visualization',
+                icon: '⚡',
+                url: '/index.html#energy',
+                tags: ['Energy', 'Aura', 'Interactive'],
+                views: 1455,
+                likes: 112
+            },
+            {
+                id: 9,
+                title: 'Mandala Creator',
+                description: 'Create and explore interactive mandala patterns',
+                category: 'interactive',
+                icon: '🌸',
+                url: '/index.html#mandala',
+                tags: ['Art', 'Creative', 'Mandala'],
+                views: 1789,
+                likes: 156
+            },
+            {
+                id: 10,
+                title: 'Crystal Healing VR',
+                description: 'Virtual crystal healing session with different crystal energies',
+                category: 'healing',
+                icon: '💎',
+                url: '/index.html#crystals',
+                tags: ['Crystals', 'Healing', 'Energy'],
+                views: 2234,
+                likes: 189
+            },
+            {
+                id: 11,
+                title: 'Zen Garden Experience',
+                description: 'Peaceful Zen garden environment for meditation',
+                category: 'meditation',
+                icon: '🏯',
+                url: '/index.html#zen',
+                tags: ['Zen', 'Garden', 'Peace'],
+                views: 3012,
+                likes: 267,
+                badge: 'Trending'
+            },
+            {
+                id: 12,
+                title: 'Galaxy Explorer',
+                description: 'Journey through space and explore the cosmos',
+                category: 'visualization',
+                icon: '🌌',
+                url: '/index.html#galaxy',
+                tags: ['Space', 'Cosmos', '3D'],
+                views: 2890,
+                likes: 245
+            },
+            {
+                id: 13,
+                title: 'Mindfulness Timer',
+                description: 'Customizable meditation timer with bells and ambient sounds',
+                category: 'tools',
+                icon: '⏰',
+                url: '/index.html#timer',
+                tags: ['Timer', 'Mindfulness', 'Tool'],
+                views: 1623,
+                likes: 134
+            },
+            {
+                id: 14,
+                title: 'Color Therapy VR',
+                description: 'Experience the healing power of colors in virtual reality',
+                category: 'healing',
+                icon: '🎨',
+                url: '/index.html#color',
+                tags: ['Color', 'Therapy', 'Healing'],
+                views: 1956,
+                likes: 178
+            },
+            {
+                id: 15,
+                title: 'Ocean Waves Meditation',
+                description: 'Relaxing ocean environment with realistic wave sounds',
+                category: 'meditation',
+                icon: '🌊',
+                url: '/index.html#ocean',
+                tags: ['Ocean', 'Waves', 'Relax'],
+                views: 2567,
+                likes: 223,
+                badge: 'Relaxing'
+            },
+            {
+                id: 16,
+                title: 'VR Physics Playground',
+                description: 'Interactive physics simulations and experiments',
+                category: 'educational',
+                icon: '⚛️',
+                url: '/index.html#physics',
+                tags: ['Physics', 'Education', 'Interactive'],
+                views: 1432,
+                likes: 98
+            },
+            {
+                id: 17,
+                title: 'Healing Frequencies',
+                description: 'Experience different healing frequencies including 528Hz and 432Hz',
+                category: 'healing',
+                icon: '📻',
+                url: '/index.html#frequencies',
+                tags: ['Frequency', 'Sound', 'Healing'],
+                views: 2109,
+                likes: 187
+            },
+            {
+                id: 18,
+                title: 'VR Yoga Studio',
+                description: 'Virtual yoga studio with guided poses and instructions',
+                category: 'interactive',
+                icon: '🧘',
+                url: '/index.html#yoga',
+                tags: ['Yoga', 'Exercise', 'Health'],
+                views: 1876,
+                likes: 165
+            }
+        ];
+
+        let currentPage = 1;
+        const itemsPerPage = 9;
+        let currentCategory = 'all';
+        let currentSort = 'popular';
+        let searchTerm = '';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderScripts();
+            setupEventListeners();
+        });
+
+        // Render scripts grid
+        function renderScripts() {
+            const grid = document.getElementById('scriptsGrid');
+
+            // Filter scripts
+            let filteredScripts = scripts.filter(script => {
+                const categoryMatch = currentCategory === 'all' || script.category === currentCategory;
+                const searchMatch = !searchTerm ||
+                    script.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    script.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    script.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+                return categoryMatch && searchMatch;
+            });
+
+            // Sort scripts
+            filteredScripts.sort((a, b) => {
+                switch(currentSort) {
+                    case 'popular':
+                        return b.likes - a.likes;
+                    case 'newest':
+                        return b.id - a.id;
+                    case 'updated':
+                        return b.views - a.views;
+                    default:
+                        return 0;
+                }
+            });
+
+            // Paginate
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const paginatedScripts = filteredScripts.slice(startIndex, endIndex);
+
+            // Render
+            grid.innerHTML = paginatedScripts.map(script => `
+                <div class="script-card" onclick="openScript('${script.url}', '${script.title}')">
+                    <div class="script-preview">
+                        <div class="script-icon">${script.icon}</div>
+                        ${script.badge ? `<div class="script-badge">${script.badge}</div>` : ''}
+                    </div>
+                    <div class="script-content">
+                        <h3 class="script-title">${script.title}</h3>
+                        <p class="script-description">${script.description}</p>
+                        <div class="script-meta">
+                            <div class="script-tags">
+                                ${script.tags.slice(0, 2).map(tag => `
+                                    <span class="script-tag">${tag}</span>
+                                `).join('')}
+                            </div>
+                            <div class="script-stats">
+                                <span class="stat-item">👁️ ${formatNumber(script.views)}</span>
+                                <span class="stat-item">❤️ ${formatNumber(script.likes)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Update pagination
+            updatePagination(Math.ceil(filteredScripts.length / itemsPerPage));
+        }
+
+        // Format numbers
+        function formatNumber(num) {
+            if (num >= 1000) {
+                return (num / 1000).toFixed(1) + 'k';
+            }
+            return num.toString();
+        }
+
+        // Update pagination
+        function updatePagination(totalPages) {
+            const pagination = document.getElementById('pagination');
+            let html = `<button class="page-btn" id="prevPage" ${currentPage === 1 ? 'disabled' : ''}>←</button>`;
+
+            for (let i = 1; i <= Math.min(totalPages, 5); i++) {
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+
+            html += `<button class="page-btn" id="nextPage" ${currentPage === totalPages ? 'disabled' : ''}>→</button>`;
+            pagination.innerHTML = html;
+
+            // Re-attach pagination listeners
+            document.getElementById('prevPage').addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderScripts();
+                }
+            });
+
+            document.getElementById('nextPage').addEventListener('click', () => {
+                const totalPages = Math.ceil(scripts.length / itemsPerPage);
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderScripts();
+                }
+            });
+        }
+
+        // Go to specific page
+        function goToPage(page) {
+            currentPage = page;
+            renderScripts();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Search
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchTerm = e.target.value;
+                currentPage = 1;
+                renderScripts();
+            });
+
+            // Sort filters
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentSort = btn.dataset.sort;
+                    currentPage = 1;
+                    renderScripts();
+                });
+            });
+
+            // Category filters
+            document.querySelectorAll('.category-tag').forEach(tag => {
+                tag.addEventListener('click', () => {
+                    document.querySelectorAll('.category-tag').forEach(t => t.classList.remove('active'));
+                    tag.classList.add('active');
+                    currentCategory = tag.dataset.category;
+                    currentPage = 1;
+                    renderScripts();
+                });
+            });
+
+            // Modal controls
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            document.getElementById('scriptModal').addEventListener('click', (e) => {
+                if (e.target.id === 'scriptModal') {
+                    closeModal();
+                }
+            });
+
+            document.getElementById('fullscreenBtn').addEventListener('click', () => {
+                const iframe = document.getElementById('scriptIframe');
+                if (iframe.requestFullscreen) {
+                    iframe.requestFullscreen();
+                } else if (iframe.webkitRequestFullscreen) {
+                    iframe.webkitRequestFullscreen();
+                } else if (iframe.msRequestFullscreen) {
+                    iframe.msRequestFullscreen();
+                }
+            });
+
+            document.getElementById('newTabBtn').addEventListener('click', () => {
+                const iframe = document.getElementById('scriptIframe');
+                window.open(iframe.src, '_blank');
+            });
+
+            // ESC key to close modal
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                }
+            });
+        }
+
+        // Open script in modal
+        function openScript(url, title) {
+            const modal = document.getElementById('scriptModal');
+            const iframe = document.getElementById('scriptIframe');
+            const modalTitle = document.getElementById('modalTitle');
+
+            modalTitle.textContent = title;
+            iframe.src = url;
+            modal.style.display = 'block';
+
+            // Prevent body scroll
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Close modal
+        function closeModal() {
+            const modal = document.getElementById('scriptModal');
+            const iframe = document.getElementById('scriptIframe');
+
+            modal.style.display = 'none';
+            iframe.src = '';
+
+            // Restore body scroll
+            document.body.style.overflow = 'auto';
+        }
+    </script>
+</body>
+</html>

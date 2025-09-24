@@ -1,0 +1,56 @@
+{
+  "name": "vr-healing-protocol",
+  "version": "1.0.0",
+  "description": "3D Spatial Healing Protocol VR Application with Three.js and WebXR",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config config/vite.config.js",
+    "dev:optimized": "vite --config config/vite.config.optimized.js",
+    "build": "vite build --config config/vite.config.optimized.js",
+    "build:analyze": "npm run build && node scripts/bundle-analyzer.js",
+    "build:standard": "vite build --config config/vite.config.js",
+    "preview": "vite preview",
+    "serve": "python3 -m http.server 8000",
+    "test": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest --coverage",
+    "test:watch": "vitest --watch",
+    "test:run": "vitest run",
+    "analyze": "node scripts/bundle-analyzer.js",
+    "performance": "npm run build:analyze && npm run preview"
+  },
+  "keywords": [
+    "vr",
+    "webxr",
+    "threejs",
+    "healing",
+    "sacred-geometry",
+    "spatial-audio",
+    "particle-system",
+    "mobile-vr"
+  ],
+  "author": "VR Healing Team",
+  "license": "MIT",
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "firebase": "^12.2.1",
+    "three": "^0.158.0",
+    "tone": "^15.1.22"
+  },
+  "devDependencies": {
+    "@rollup/plugin-terser": "^0.4.4",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@types/three": "^0.180.0",
+    "@vitest/ui": "^3.2.4",
+    "happy-dom": "^18.0.1",
+    "jsdom": "^25.0.0",
+    "rollup-plugin-visualizer": "^5.9.2",
+    "terser": "^5.44.0",
+    "vite": "^7.1.5",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

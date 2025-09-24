@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Healing App - Platform Detection</title>
+    <meta name="description" content="VR Healing Application with automatic platform detection for optimal experience">
+
+    <!-- Performance optimizations -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .detection-container {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            max-width: 500px;
+        }
+
+        .logo {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .detecting {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-left: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 2rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .platform-info {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            margin-top: 1rem;
+        }
+
+        .manual-selection {
+            margin-top: 2rem;
+            opacity: 0;
+            animation: fadeIn 0.5s ease-in-out 3s forwards;
+        }
+
+        .platform-button {
+            display: inline-block;
+            margin: 0.5rem;
+            padding: 0.8rem 1.5rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .platform-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="detection-container">
+        <div class="logo">🌟</div>
+        <h1>VR Healing App</h1>
+        <div class="detecting">Detecting your platform...</div>
+        <div class="spinner"></div>
+        <div class="platform-info" id="platform-info"></div>
+
+        <div class="manual-selection">
+            <p>Choose your platform:</p>
+            <a href="index-vr.html" class="platform-button">🥽 VR Experience</a>
+            <a href="index-desktop.html" class="platform-button">🖥️ Desktop Experience</a>
+        </div>
+    </div>
+
+    <script>
+        // Platform detection and automatic redirection
+        class PlatformDetector {
+            constructor() {
+                this.userAgent = navigator.userAgent.toLowerCase();
+                this.isVRCapable = false;
+                this.isMobile = false;
+                this.isDesktop = false;
+                this.platformInfo = '';
+
+                this.detectPlatform();
+            }
+
+            async detectPlatform() {
+                // Check for VR capabilities
+                await this.checkVRSupport();
+
+                // Check for mobile devices
+                this.checkMobile();
+
+                // Check for desktop
+                this.checkDesktop();
+
+                // Display platform information
+                this.displayPlatformInfo();
+
+                // Auto-redirect after 3 seconds
+                setTimeout(() => {
+                    this.autoRedirect();
+                }, 3000);
+            }
+
+            async checkVRSupport() {
+                try {
+                    if ('xr' in navigator) {
+                        const isSupported = await navigator.xr.isSessionSupported('immersive-vr');
+                        this.isVRCapable = isSupported;
+
+                        if (isSupported) {
+                            this.platformInfo += 'WebXR VR support detected. ';
+                        }
+                    }
+                } catch (error) {
+                    console.log('VR detection error:', error);
+                }
+
+                // Check for VR-specific user agents
+                const vrAgents = ['oculus', 'vive', 'quest', 'pico', 'varjo'];
+                if (vrAgents.some(agent => this.userAgent.includes(agent))) {
+                    this.isVRCapable = true;
+                    this.platformInfo += 'VR device detected. ';
+                }
+            }
+
+            checkMobile() {
+                const mobileRegex = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i;
+                this.isMobile = mobileRegex.test(this.userAgent);
+
+                if (this.isMobile) {
+                    this.platformInfo += 'Mobile device detected. ';
+                }
+            }
+
+            checkDesktop() {
+                this.isDesktop = !this.isMobile && !this.isVRCapable;
+
+                if (this.isDesktop) {
+                    this.platformInfo += 'Desktop browser detected. ';
+                }
+
+                // Check for specific desktop browsers
+                if (this.userAgent.includes('chrome')) {
+                    this.platformInfo += 'Chrome browser. ';
+                } else if (this.userAgent.includes('firefox')) {
+                    this.platformInfo += 'Firefox browser. ';
+                } else if (this.userAgent.includes('safari') && !this.userAgent.includes('chrome')) {
+                    this.platformInfo += 'Safari browser. ';
+                } else if (this.userAgent.includes('edge')) {
+                    this.platformInfo += 'Edge browser. ';
+                }
+            }
+
+            displayPlatformInfo() {
+                const infoElement = document.getElementById('platform-info');
+                infoElement.textContent = this.platformInfo || 'Platform detection in progress...';
+            }
+
+            autoRedirect() {
+                // Priority: VR > Desktop > Mobile (fallback to desktop)
+                if (this.isVRCapable) {
+                    window.location.href = 'index-vr.html';
+                } else {
+                    window.location.href = 'index-desktop.html';
+                }
+            }
+        }
+
+        // Initialize platform detection
+        document.addEventListener('DOMContentLoaded', () => {
+            new PlatformDetector();
+        });
+
+        // Fallback for browsers without Promise support
+        if (!window.Promise) {
+            setTimeout(() => {
+                window.location.href = 'index-desktop.html';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

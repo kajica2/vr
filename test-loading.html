@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Healing Protocol - Loading Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success { background: rgba(0, 255, 0, 0.2); color: #00ff88; }
+        .error { background: rgba(255, 0, 0, 0.2); color: #ff4444; }
+        .info { background: rgba(0, 100, 255, 0.2); color: #4488ff; }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            background: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover { background: #0088ff; }
+        #console {
+            background: #222;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🔮 VR Healing Protocol - Loading System Test</h1>
+
+        <div class="status info">
+            <strong>🔍 Diagnostic Tool</strong><br>
+            Use this page to test the enhanced loading system and diagnose issues.
+        </div>
+
+        <h3>Quick Tests</h3>
+        <button onclick="testBasicLoading()">Test Basic Loading</button>
+        <button onclick="testEnhancedLoading()">Test Enhanced Loading</button>
+        <button onclick="testSkipLoading()">Test Skip Loading</button>
+        <button onclick="testDeviceCapabilities()">Test Device Detection</button>
+        <button onclick="clearConsole()">Clear Console</button>
+
+        <h3>Console Output</h3>
+        <div id="console"></div>
+
+        <h3>System Status</h3>
+        <div id="status">Initializing...</div>
+    </div>
+
+    <script type="module">
+        let consoleDiv = document.getElementById('console');
+        let statusDiv = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ff4444' : type === 'success' ? '#00ff88' : '#4488ff';
+            consoleDiv.innerHTML += `<div style="color: ${color}">[${timestamp}] ${message}</div>`;
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        function updateStatus(message, type = 'info') {
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        window.testBasicLoading = async function() {
+            log('🔄 Testing basic loading system...', 'info');
+            try {
+                // Import and test basic components
+                const { LoadingManager } = await import('./src/core/LoadingManager.js');
+                const manager = new LoadingManager();
+
+                log('✅ LoadingManager imported successfully', 'success');
+
+                manager.startLoading(3);
+                manager.setCurrentFile('Test file 1', 'test1');
+
+                setTimeout(() => {
+                    manager.incrementProgress('Test file 1 loaded', 'test1');
+                    manager.setCurrentFile('Test file 2', 'test2');
+                }, 1000);
+
+                setTimeout(() => {
+                    manager.incrementProgress('Test file 2 loaded', 'test2');
+                    manager.completeLoading();
+                    log('✅ Basic loading test completed', 'success');
+                    updateStatus('Basic loading test completed successfully', 'success');
+                }, 2000);
+
+            } catch (error) {
+                log(`❌ Basic loading test failed: ${error.message}`, 'error');
+                updateStatus(`Basic loading test failed: ${error.message}`, 'error');
+            }
+        };
+
+        window.testEnhancedLoading = async function() {
+            log('🚀 Testing enhanced loading system...', 'info');
+            try {
+                const { LoadingIntegration } = await import('./src/core/LoadingIntegration.js');
+                log('✅ LoadingIntegration imported successfully', 'success');
+
+                const integration = new LoadingIntegration();
+
+                const report = await integration.startLoading({
+                    enablePhysics: false,
+                    enableVR: false,
+                    enableGameSystems: false,
+                    verbose: true
+                });
+
+                log('✅ Enhanced loading completed', 'success');
+                log(`📊 Loading report: ${JSON.stringify(report.summary, null, 2)}`, 'info');
+                updateStatus('Enhanced loading test completed successfully', 'success');
+
+            } catch (error) {
+                log(`❌ Enhanced loading test failed: ${error.message}`, 'error');
+                log(`Stack trace: ${error.stack}`, 'error');
+                updateStatus(`Enhanced loading test failed: ${error.message}`, 'error');
+            }
+        };
+
+        window.testSkipLoading = async function() {
+            log('⏭️ Testing skip loading functionality...', 'info');
+            try {
+                const { LoadingManager } = await import('./src/core/LoadingManager.js');
+                const manager = new LoadingManager();
+
+                log('✅ LoadingManager imported for skip test', 'success');
+
+                // Start loading process
+                manager.startLoading(5);
+                manager.setCurrentFile('Test file 1', 'test1');
+
+                // Simulate skip after 1 second
+                setTimeout(() => {
+                    log('⏭️ Triggering skip loading...', 'info');
+                    manager.skipLoading();
+                }, 1000);
+
+                // Check completion after skip
+                setTimeout(() => {
+                    if (manager.isSkipped) {
+                        log('✅ Skip loading test completed successfully', 'success');
+                        updateStatus('Skip loading test completed - loading was skipped', 'success');
+                    } else {
+                        log('❌ Skip loading test failed - not properly skipped', 'error');
+                        updateStatus('Skip loading test failed', 'error');
+                    }
+                }, 2000);
+
+            } catch (error) {
+                log(`❌ Skip loading test failed: ${error.message}`, 'error');
+                updateStatus(`Skip loading test failed: ${error.message}`, 'error');
+            }
+        };
+
+        window.testDeviceCapabilities = async function() {
+            log('📱 Testing device capability detection...', 'info');
+            try {
+                const { checkDeviceCapabilities, checkWebXRSupport } = await import('./src/index.js');
+
+                const capabilities = checkDeviceCapabilities();
+                const webxrSupported = await checkWebXRSupport();
+
+                log('📊 Device capabilities:', 'info');
+                log(`  WebGL2: ${capabilities.webgl2 ? '✅' : '❌'}`, capabilities.webgl2 ? 'success' : 'error');
+                log(`  WebAudio: ${capabilities.webAudio ? '✅' : '❌'}`, capabilities.webAudio ? 'success' : 'error');
+                log(`  WebXR: ${webxrSupported ? '✅' : '❌'}`, webxrSupported ? 'success' : 'error');
+                log(`  Mobile: ${capabilities.isMobile ? '✅' : '❌'}`, 'info');
+                log(`  Device Memory: ${capabilities.deviceMemory || 'Unknown'}`, 'info');
+
+                updateStatus('Device capability detection completed', 'success');
+
+            } catch (error) {
+                log(`❌ Device capability test failed: ${error.message}`, 'error');
+                updateStatus(`Device capability test failed: ${error.message}`, 'error');
+            }
+        };
+
+        window.clearConsole = function() {
+            consoleDiv.innerHTML = '';
+            log('🧹 Console cleared', 'info');
+        };
+
+        // Initialize on load
+        window.addEventListener('load', function() {
+            log('🔮 VR Healing Protocol Loading Diagnostic Tool initialized', 'success');
+            updateStatus('Ready for testing', 'info');
+
+            // Check for common issues
+            if (!window.WebGLRenderingContext) {
+                log('⚠️ WARNING: WebGL not supported', 'error');
+                updateStatus('WebGL not supported - VR features may not work', 'error');
+            }
+
+            if (!window.AudioContext && !window.webkitAudioContext) {
+                log('⚠️ WARNING: Web Audio API not supported', 'error');
+            }
+        });
+    </script>
+</body>
+</html>

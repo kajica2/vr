@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Healing App - Desktop Experience</title>
+    <meta name="description" content="Desktop version of VR Healing App with full UI and keyboard controls">
+
+    <!-- Desktop-specific meta tags -->
+    <meta name="application-name" content="VR Healing App">
+    <meta name="msapplication-TileColor" content="#667eea">
+    <meta name="theme-color" content="#667eea">
+
+    <!-- Performance optimizations for desktop -->
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+
+    <!-- Preload critical desktop resources -->
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" as="style" crossorigin>
+    <link rel="preload" href="https://unpkg.com/three@0.155.0/build/three.min.js" as="script" crossorigin>
+
+    <!-- Desktop fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌟</text></svg>">
+
+    <style>
+        /* Desktop-optimized styles */
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --accent-color: #4ade80;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --bg-dark: #1a1a2e;
+            --bg-darker: #16213e;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.8);
+            --text-muted: rgba(255, 255, 255, 0.6);
+            --border-color: rgba(255, 255, 255, 0.2);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-darker) 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Desktop header */
+        .desktop-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .desktop-header.scrolled {
+            background: rgba(26, 26, 46, 0.95);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Desktop navigation */
+        .desktop-nav {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -5px;
+            left: 0;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Desktop main container */
+        .desktop-container {
+            margin-top: 80px;
+            min-height: calc(100vh - 80px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Desktop control panel */
+        .control-panel {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 1.5rem;
+            min-width: 280px;
+            max-height: 70vh;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        .control-panel.minimized {
+            transform: translateY(-50%) translateX(-90%);
+        }
+
+        .control-panel h3 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .control-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .control-button {
+            width: 100%;
+            padding: 0.75rem;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 0.5rem;
+        }
+
+        .control-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .control-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Desktop 3D viewer */
+        .desktop-viewer {
+            flex: 1;
+            margin-left: 320px;
+            margin-right: 20px;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            min-height: calc(100vh - 120px);
+        }
+
+        .viewer-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .viewer-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .viewer-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .viewer-button {
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .viewer-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Desktop status bar */
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-color);
+            padding: 0.75rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            z-index: 1000;
+        }
+
+        .status-left {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-color);
+        }
+
+        .status-indicator.warning {
+            background: var(--warning-color);
+        }
+
+        .status-indicator.error {
+            background: var(--error-color);
+        }
+
+        /* Desktop keyboard shortcuts help */
+        .shortcuts-help {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 2rem;
+            max-width: 500px;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .shortcuts-help.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .shortcuts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .shortcut-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .shortcut-key {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+
+        /* Loading screen for desktop */
+        .desktop-loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .desktop-loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 2rem;
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .loading-progress {
+            width: 300px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loading-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Responsive design for smaller desktop screens */
+        @media (max-width: 1200px) {
+            .control-panel {
+                left: 10px;
+                min-width: 250px;
+            }
+
+            .desktop-viewer {
+                margin-left: 280px;
+                margin-right: 10px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .control-panel {
+                position: static;
+                transform: none;
+                width: 100%;
+                margin: 1rem;
+                max-height: none;
+            }
+
+            .desktop-viewer {
+                margin: 1rem;
+            }
+
+            .desktop-container {
+                flex-direction: column;
+            }
+        }
+
+        /* Animations */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Desktop Loading Screen -->
+    <div class="desktop-loading" id="desktop-loading">
+        <div class="logo" style="font-size: 4rem; margin-bottom: 2rem;">🌟</div>
+        <div class="loading-text">Loading Desktop Experience</div>
+        <div class="loading-spinner"></div>
+        <div class="loading-progress">
+            <div class="loading-progress-bar" id="desktop-progress-bar"></div>
+        </div>
+    </div>
+
+    <!-- Desktop Header -->
+    <header class="desktop-header" id="desktop-header">
+        <div class="logo-container">
+            <div class="logo">🌟</div>
+            <div class="logo-text">VR Healing App</div>
+        </div>
+        <nav class="desktop-nav">
+            <a href="#" class="nav-link" onclick="showHelp()">Help</a>
+            <a href="#" class="nav-link" onclick="toggleFullscreen()">Fullscreen</a>
+            <a href="index-vr.html" class="nav-link">Switch to VR</a>
+        </nav>
+    </header>
+
+    <!-- Desktop Main Container -->
+    <main class="desktop-container">
+        <!-- Control Panel -->
+        <aside class="control-panel" id="control-panel">
+            <h3>Scene Controls</h3>
+
+            <div class="control-group">
+                <label class="control-label">Environment</label>
+                <select class="control-input" id="environment-select">
+                    <option value="forest">Forest</option>
+                    <option value="beach">Beach</option>
+                    <option value="mountain">Mountain</option>
+                    <option value="space">Space</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Lighting Intensity</label>
+                <input type="range" class="control-input" id="lighting-slider" min="0" max="100" value="75">
+            </div>
+
+            <div class="control-group">
+                <label class="control-label">Music Volume</label>
+                <input type="range" class="control-input" id="volume-slider" min="0" max="100" value="50">
+            </div>
+
+            <div class="control-group">
+                <button class="control-button" onclick="startHealing()">Start Healing Session</button>
+                <button class="control-button" onclick="pauseSession()">Pause Session</button>
+                <button class="control-button" onclick="resetView()">Reset View</button>
+            </div>
+
+            <div class="control-group">
+                <h3>Camera Controls</h3>
+                <button class="control-button" onclick="toggleAutoRotate()">Auto Rotate</button>
+                <button class="control-button" onclick="centerCamera()">Center Camera</button>
+            </div>
+        </aside>
+
+        <!-- 3D Viewer -->
+        <section class="desktop-viewer">
+            <div class="viewer-header">
+                <div class="viewer-title">Healing Environment</div>
+                <div class="viewer-controls">
+                    <button class="viewer-button" onclick="takeScreenshot()">📷 Screenshot</button>
+                    <button class="viewer-button" onclick="toggleWireframe()">🔍 Wireframe</button>
+                    <button class="viewer-button" onclick="showStats()">📊 Stats</button>
+                </div>
+            </div>
+            <div id="three-container" style="width: 100%; height: calc(100% - 60px);"></div>
+        </section>
+    </main>
+
+    <!-- Status Bar -->
+    <footer class="status-bar">
+        <div class="status-left">
+            <div class="status-item">
+                <div class="status-indicator" id="connection-status"></div>
+                <span>Connected</span>
+            </div>
+            <div class="status-item">
+                <div class="status-indicator" id="performance-status"></div>
+                <span>FPS: <span id="fps-display">60</span></span>
+            </div>
+            <div class="status-item">
+                <span>Session: <span id="session-time">00:00</span></span>
+            </div>
+        </div>
+        <div class="status-right">
+            <span>Press ? for keyboard shortcuts</span>
+        </div>
+    </footer>
+
+    <!-- Keyboard Shortcuts Help -->
+    <div class="shortcuts-help" id="shortcuts-help">
+        <h3>Keyboard Shortcuts</h3>
+        <div class="shortcuts-grid">
+            <div class="shortcut-item">
+                <span>Pan Camera</span>
+                <span class="shortcut-key">WASD</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Rotate View</span>
+                <span class="shortcut-key">Mouse Drag</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Zoom</span>
+                <span class="shortcut-key">Scroll</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Reset View</span>
+                <span class="shortcut-key">R</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Fullscreen</span>
+                <span class="shortcut-key">F</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Help</span>
+                <span class="shortcut-key">?</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Start Session</span>
+                <span class="shortcut-key">Space</span>
+            </div>
+            <div class="shortcut-item">
+                <span>Screenshot</span>
+                <span class="shortcut-key">P</span>
+            </div>
+        </div>
+        <button class="control-button" onclick="hideHelp()" style="margin-top: 1rem;">Close</button>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // Desktop-specific performance monitoring
+        class DesktopPerformanceMonitor {
+            constructor() {
+                this.frameCount = 0;
+                this.lastTime = performance.now();
+                this.fps = 0;
+                this.fpsDisplay = document.getElementById('fps-display');
+                this.performanceStatus = document.getElementById('performance-status');
+
+                this.startMonitoring();
+            }
+
+            startMonitoring() {
+                const updateFPS = () => {
+                    const currentTime = performance.now();
+                    this.frameCount++;
+
+                    if (currentTime - this.lastTime >= 1000) {
+                        this.fps = Math.round(this.frameCount * 1000 / (currentTime - this.lastTime));
+
+                        if (this.fpsDisplay) {
+                            this.fpsDisplay.textContent = this.fps;
+                        }
+
+                        // Update performance indicator
+                        if (this.performanceStatus) {
+                            this.performanceStatus.className = 'status-indicator';
+                            if (this.fps >= 55) {
+                                // Good performance
+                            } else if (this.fps >= 30) {
+                                this.performanceStatus.classList.add('warning');
+                            } else {
+                                this.performanceStatus.classList.add('error');
+                            }
+                        }
+
+                        this.frameCount = 0;
+                        this.lastTime = currentTime;
+                    }
+
+                    requestAnimationFrame(updateFPS);
+                };
+                updateFPS();
+            }
+        }
+
+        // Desktop loading manager
+        class DesktopLoader {
+            constructor() {
+                this.loadingElement = document.getElementById('desktop-loading');
+                this.progressBar = document.getElementById('desktop-progress-bar');
+                this.loadingSteps = [
+                    'Initializing Three.js',
+                    'Loading desktop interface',
+                    'Setting up controls',
+                    'Loading 3D models',
+                    'Configuring audio',
+                    'Finalizing setup'
+                ];
+                this.currentStep = 0;
+
+                this.startLoading();
+            }
+
+            async startLoading() {
+                for (let i = 0; i < this.loadingSteps.length; i++) {
+                    const progress = ((i + 1) / this.loadingSteps.length) * 100;
+                    this.progressBar.style.width = progress + '%';
+                    await new Promise(resolve => setTimeout(resolve, 300 + Math.random() * 400));
+                }
+
+                // Hide loading screen
+                setTimeout(() => {
+                    this.loadingElement.classList.add('hidden');
+                    this.initializeDesktopApp();
+                }, 500);
+            }
+
+            initializeDesktopApp() {
+                // Initialize desktop components
+                document.querySelector('.desktop-container').classList.add('fade-in-up');
+
+                // Load desktop application
+                loadDesktopApplication();
+
+                // Initialize keyboard shortcuts
+                initializeKeyboardShortcuts();
+
+                // Initialize session timer
+                initializeSessionTimer();
+            }
+        }
+
+        // Desktop application functions
+        function loadDesktopApplication() {
+            // Load desktop-specific JavaScript
+            const script = document.createElement('script');
+            script.src = 'src/VRHealingApp_Desktop.js';
+            script.onload = () => {
+                console.log('Desktop application loaded successfully');
+            };
+            script.onerror = () => {
+                console.error('Failed to load desktop application');
+                showDesktopError();
+            };
+            document.head.appendChild(script);
+        }
+
+        function showDesktopError() {
+            const container = document.getElementById('three-container');
+            container.innerHTML = `
+                <div style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; color: var(--text-primary); text-align: center; padding: 2rem;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
+                    <h2 style="margin-bottom: 1rem;">Failed to Load Application</h2>
+                    <p style="margin-bottom: 1rem; opacity: 0.8;">There was an error loading the desktop application.</p>
+                    <button class="control-button" onclick="location.reload()">Reload Page</button>
+                </div>
+            `;
+        }
+
+        // Keyboard shortcuts
+        function initializeKeyboardShortcuts() {
+            document.addEventListener('keydown', (event) => {
+                // Prevent shortcuts when typing in inputs
+                if (event.target.tagName === 'INPUT' || event.target.tagName === 'SELECT') {
+                    return;
+                }
+
+                switch (event.key.toLowerCase()) {
+                    case '?':
+                        event.preventDefault();
+                        showHelp();
+                        break;
+                    case 'f':
+                        event.preventDefault();
+                        toggleFullscreen();
+                        break;
+                    case 'r':
+                        event.preventDefault();
+                        resetView();
+                        break;
+                    case ' ':
+                        event.preventDefault();
+                        startHealing();
+                        break;
+                    case 'p':
+                        event.preventDefault();
+                        takeScreenshot();
+                        break;
+                }
+            });
+        }
+
+        // Session timer
+        function initializeSessionTimer() {
+            let startTime = Date.now();
+            const sessionTimeElement = document.getElementById('session-time');
+
+            const updateTimer = () => {
+                const elapsed = Date.now() - startTime;
+                const minutes = Math.floor(elapsed / 60000);
+                const seconds = Math.floor((elapsed % 60000) / 1000);
+                sessionTimeElement.textContent =
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            };
+
+            setInterval(updateTimer, 1000);
+        }
+
+        // Desktop UI functions
+        function showHelp() {
+            document.getElementById('shortcuts-help').classList.add('visible');
+        }
+
+        function hideHelp() {
+            document.getElementById('shortcuts-help').classList.remove('visible');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        function startHealing() {
+            console.log('Starting healing session...');
+            // Implementation will be in VRHealingApp_Desktop.js
+        }
+
+        function pauseSession() {
+            console.log('Pausing session...');
+        }
+
+        function resetView() {
+            console.log('Resetting view...');
+        }
+
+        function toggleAutoRotate() {
+            console.log('Toggling auto rotate...');
+        }
+
+        function centerCamera() {
+            console.log('Centering camera...');
+        }
+
+        function takeScreenshot() {
+            console.log('Taking screenshot...');
+        }
+
+        function toggleWireframe() {
+            console.log('Toggling wireframe...');
+        }
+
+        function showStats() {
+            console.log('Showing stats...');
+        }
+
+        // Header scroll effect
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('desktop-header');
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // Initialize desktop application
+        window.addEventListener('DOMContentLoaded', () => {
+            new DesktopLoader();
+            new DesktopPerformanceMonitor();
+        });
+
+        // Desktop-specific error handling
+        window.addEventListener('error', (e) => {
+            console.error('Desktop App Error:', e.error);
+            const connectionStatus = document.getElementById('connection-status');
+            if (connectionStatus) {
+                connectionStatus.classList.add('error');
+            }
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (window.desktopApp && window.desktopApp.handleResize) {
+                window.desktopApp.handleResize();
+            }
+        });
+    </script>
+
+    <!-- Load Three.js for desktop -->
+    <script src="https://unpkg.com/three@0.155.0/build/three.min.js"></script>
+</body>
+</html>

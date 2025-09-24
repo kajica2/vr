@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Healing Protocol - Site Index</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0a0e1a 0%, #1a0e2e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, rgba(138, 43, 226, 0.1) 0%, rgba(30, 144, 255, 0.1) 100%);
+            border-radius: 20px;
+            margin-bottom: 40px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            font-size: 3em;
+            background: linear-gradient(45deg, #00ff88, #0088ff, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.2); }
+        }
+
+        .header p {
+            font-size: 1.2em;
+            color: #a0a0a0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            border-left: 4px solid;
+        }
+
+        .section-header.main {
+            border-left-color: #00ff88;
+        }
+
+        .section-header.tests {
+            border-left-color: #0088ff;
+        }
+
+        .section-header.tools {
+            border-left-color: #ff00ff;
+        }
+
+        .section-header.demos {
+            border-left-color: #ffaa00;
+        }
+
+        .section-header.docs {
+            border-left-color: #ff0088;
+        }
+
+        .section-icon {
+            font-size: 2em;
+            margin-right: 15px;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            color: #fff;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.2);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #00ff88, #0088ff, #ff00ff);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            color: #fff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-description {
+            color: #a0a0a0;
+            margin-bottom: 15px;
+            font-size: 0.95em;
+        }
+
+        .card-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #00ff88;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .card-link:hover {
+            color: #00ffaa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75em;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-left: 10px;
+        }
+
+        .badge.new {
+            background: linear-gradient(45deg, #00ff88, #00aa66);
+            color: #000;
+        }
+
+        .badge.vr {
+            background: linear-gradient(45deg, #0088ff, #0055cc);
+            color: #fff;
+        }
+
+        .badge.test {
+            background: linear-gradient(45deg, #ff00ff, #cc00cc);
+            color: #fff;
+        }
+
+        .badge.live {
+            background: linear-gradient(45deg, #ff5555, #ff0000);
+            color: #fff;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .footer {
+            margin-top: 60px;
+            padding: 30px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .footer p {
+            color: #888;
+        }
+
+        .tech-stack {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tech-badge {
+            padding: 8px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            font-size: 0.9em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .quick-links {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .quick-link {
+            color: #00ff88;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .quick-link:hover {
+            color: #00ffaa;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: blink 2s infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔮 VR Healing Protocol</h1>
+            <p>Immersive 3D Spatial Healing Experience</p>
+            <div class="quick-links">
+                <a href="index.html" class="quick-link">🚀 Launch Main App</a>
+                <a href="webxr-app-wrapper.html" class="quick-link">🥽 WebXR Launcher</a>
+                <a href="test-oculus.html" class="quick-link">🎮 Oculus Test</a>
+                <a href="#docs" class="quick-link">📚 Documentation</a>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">15</div>
+                <div class="stat-label">HTML Pages</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">6</div>
+                <div class="stat-label">Test Suites</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">WebXR</div>
+                <div class="stat-label">VR Ready</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">Live</div>
+                <div class="stat-label">Status</div>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <div class="section">
+            <div class="section-header main">
+                <span class="section-icon">🌟</span>
+                <h2 class="section-title">Main Application</h2>
+            </div>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-title">
+                        <span class="status-indicator"></span>
+                        VR Healing Protocol
+                        <span class="badge live">LIVE</span>
+                    </div>
+                    <p class="card-description">
+                        The main VR healing experience with sacred geometry, particle effects, and immersive spatial audio. Features WebXR support for VR headsets.
+                    </p>
+                    <a href="index.html" class="card-link">
+                        Launch App →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        WebXR Application Wrapper
+                        <span class="badge vr">VR</span>
+                    </div>
+                    <p class="card-description">
+                        Comprehensive WebXR launcher with 6 demo applications. Perfect for exploring different VR experiences and testing capabilities.
+                    </p>
+                    <a href="webxr-app-wrapper.html" class="card-link">
+                        Open Launcher →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Suites -->
+        <div class="section">
+            <div class="section-header tests">
+                <span class="section-icon">🧪</span>
+                <h2 class="section-title">Test Suites</h2>
+            </div>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-title">
+                        Loading System Test
+                        <span class="badge test">TEST</span>
+                    </div>
+                    <p class="card-description">
+                        Tests the progressive loading system with visual feedback, progress tracking, and resource optimization.
+                    </p>
+                    <a href="test-loading.html" class="card-link">
+                        Run Test →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Oculus Quest 2 Test
+                        <span class="badge vr">VR</span>
+                    </div>
+                    <p class="card-description">
+                        Specialized test suite for Oculus Quest 2 compatibility, including controller detection and WebXR features.
+                    </p>
+                    <a href="test-oculus.html" class="card-link">
+                        Run Test →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Particle System Test
+                    </div>
+                    <p class="card-description">
+                        Interactive test environment for particle effects, including healing particles, energy fields, and visual effects.
+                    </p>
+                    <a href="test-particle-system.html" class="card-link">
+                        Run Test →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Simple Functionality Test
+                    </div>
+                    <p class="card-description">
+                        Basic functionality test for core features, Three.js rendering, and fundamental VR capabilities.
+                    </p>
+                    <a href="test-simple.html" class="card-link">
+                        Run Test →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        WebXR Test Suite
+                        <span class="badge vr">VR</span>
+                    </div>
+                    <p class="card-description">
+                        Comprehensive WebXR testing environment with multiple test scenarios and VR feature validation.
+                    </p>
+                    <a href="webxr-test-suite.html" class="card-link">
+                        Run Test →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Test Suite Runner
+                    </div>
+                    <p class="card-description">
+                        Automated test runner for executing all test suites and generating comprehensive reports.
+                    </p>
+                    <a href="test-suite.js" class="card-link">
+                        View Code →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tools & Resources -->
+        <div class="section">
+            <div class="section-header tools">
+                <span class="section-icon">🛠️</span>
+                <h2 class="section-title">Tools & Resources</h2>
+            </div>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-title">
+                        Scripts Gallery
+                    </div>
+                    <p class="card-description">
+                        Collection of utility scripts, helper functions, and code snippets for VR development.
+                    </p>
+                    <a href="scripts-gallery.html" class="card-link">
+                        Browse Scripts →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Collaborative Hub
+                    </div>
+                    <p class="card-description">
+                        Multi-user collaboration tools and shared VR experiences for team development.
+                    </p>
+                    <a href="collaborative-hub.html" class="card-link">
+                        Open Hub →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Curated Resources
+                    </div>
+                    <p class="card-description">
+                        Hand-picked collection of tools, libraries, and resources for VR/WebXR development.
+                    </p>
+                    <a href="curated-tools-resources.html" class="card-link">
+                        View Resources →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demo Pages -->
+        <div class="section">
+            <div class="section-header demos">
+                <span class="section-icon">🎮</span>
+                <h2 class="section-title">Demo Pages</h2>
+            </div>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-title">
+                        Demo 1 - Basic VR
+                    </div>
+                    <p class="card-description">
+                        Introduction to basic VR interactions and simple 3D environments.
+                    </p>
+                    <a href="1.html" class="card-link">
+                        View Demo →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Demo 2 - Advanced Graphics
+                    </div>
+                    <p class="card-description">
+                        Advanced rendering techniques with shaders and post-processing effects.
+                    </p>
+                    <a href="2.html" class="card-link">
+                        View Demo →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Demo 3 - Physics Simulation
+                    </div>
+                    <p class="card-description">
+                        Physics-based interactions using Cannon.js physics engine.
+                    </p>
+                    <a href="3.html" class="card-link">
+                        View Demo →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Demo 4 - Audio Spatial
+                    </div>
+                    <p class="card-description">
+                        3D spatial audio implementation with positional sound effects.
+                    </p>
+                    <a href="4.html" class="card-link">
+                        View Demo →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Demo 5 - Interactive UI
+                    </div>
+                    <p class="card-description">
+                        VR-compatible user interface with interactive 3D elements.
+                    </p>
+                    <a href="5.html" class="card-link">
+                        View Demo →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Documentation -->
+        <div class="section" id="docs">
+            <div class="section-header docs">
+                <span class="section-icon">📚</span>
+                <h2 class="section-title">Documentation</h2>
+            </div>
+            <div class="cards-grid">
+                <div class="card">
+                    <div class="card-title">
+                        Quick Start Guide
+                    </div>
+                    <p class="card-description">
+                        Get started with the VR Healing Protocol. Installation, setup, and basic usage instructions.
+                    </p>
+                    <a href="docs/quick-start-guide.md" class="card-link">
+                        Read Guide →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        API Reference
+                    </div>
+                    <p class="card-description">
+                        Complete API documentation for all classes, methods, and configurations.
+                    </p>
+                    <a href="docs/api-reference.md" class="card-link">
+                        View API →
+                    </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">
+                        Deployment Guide
+                        <span class="badge new">NEW</span>
+                    </div>
+                    <p class="card-description">
+                        Step-by-step instructions for deploying to Vercel and other platforms.
+                    </p>
+                    <a href="DEPLOYMENT_v2.1.md" class="card-link">
+                        Read Guide →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>🔮 VR Healing Protocol - Immersive Spatial Healing Experience</p>
+            <p style="margin-top: 10px; color: #666;">Built with cutting-edge WebXR technology</p>
+            <div class="tech-stack">
+                <span class="tech-badge">Three.js</span>
+                <span class="tech-badge">WebXR</span>
+                <span class="tech-badge">Cannon.js</span>
+                <span class="tech-badge">Vite</span>
+                <span class="tech-badge">Vercel</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Add page transition effect
+        document.querySelectorAll('.card-link').forEach(link => {
+            if (!link.href.endsWith('.js') && !link.href.endsWith('.md')) {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.body.style.opacity = '0';
+                    setTimeout(() => {
+                        window.location.href = this.href;
+                    }, 300);
+                });
+            }
+        });
+
+        // Add loading animation on page load
+        window.addEventListener('load', () => {
+            document.body.style.opacity = '0';
+            setTimeout(() => {
+                document.body.style.transition = 'opacity 0.5s ease';
+                document.body.style.opacity = '1';
+            }, 100);
+        });
+    </script>
+</body>
+</html>

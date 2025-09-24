@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal VR Test - Three.js WebXR</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            z-index: 100;
+        }
+
+        #info h3 {
+            margin: 0 0 10px 0;
+            color: #00ff88;
+        }
+
+        #info .status {
+            margin: 5px 0;
+        }
+
+        .success { color: #00ff88; }
+        .error { color: #ff4444; }
+        .warning { color: #ffaa00; }
+
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h3>🔮 Minimal VR Test</h3>
+        <div class="status">Loading Three.js...</div>
+        <div id="vr-status" class="status"></div>
+        <div id="debug-info" class="status"></div>
+    </div>
+
+    <script type='module'>
+        import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+        import { VRButton } from 'https://unpkg.com/three@0.160.0/examples/jsm/webxr/VRButton.js';
+
+        // Update status
+        function updateStatus(message, type = '') {
+            const status = document.querySelector('#info .status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function updateVRStatus(message, type = '') {
+            const vrStatus = document.getElementById('vr-status');
+            vrStatus.textContent = message;
+            vrStatus.className = `status ${type}`;
+        }
+
+        function updateDebug(message) {
+            const debug = document.getElementById('debug-info');
+            debug.textContent = message;
+        }
+
+        try {
+            updateStatus('Initializing renderer...', 'warning');
+
+            // Create renderer
+            const renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.xr.enabled = true;
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+
+            updateStatus('Renderer initialized ✓', 'success');
+
+            // Check WebXR support
+            if ('xr' in navigator) {
+                updateVRStatus('WebXR API available ✓', 'success');
+
+                navigator.xr.isSessionSupported('immersive-vr').then((supported) => {
+                    if (supported) {
+                        updateVRStatus('VR supported ✓', 'success');
+
+                        // Create and add VR button
+                        const vrButton = VRButton.createButton(renderer);
+                        document.body.appendChild(vrButton);
+
+                        // Style the VR button
+                        vrButton.style.bottom = '100px';
+                        vrButton.style.padding = '12px 24px';
+                        vrButton.style.fontSize = '16px';
+
+                        updateDebug('VR Button added - Ready to enter VR');
+                    } else {
+                        updateVRStatus('VR not supported on this device', 'error');
+                        updateDebug('immersive-vr session not supported');
+                    }
+                }).catch(error => {
+                    updateVRStatus('Error checking VR support: ' + error.message, 'error');
+                });
+            } else {
+                updateVRStatus('WebXR not available', 'error');
+                updateDebug('navigator.xr is undefined');
+            }
+
+            // Create scene
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x101020);
+            scene.fog = new THREE.Fog(0x101020, 10, 50);
+
+            // Create camera
+            const camera = new THREE.PerspectiveCamera(
+                70,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                100
+            );
+            camera.position.set(0, 1.6, 3);
+
+            // Add lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            directionalLight.position.set(10, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.camera.near = 0.1;
+            directionalLight.shadow.camera.far = 50;
+            directionalLight.shadow.camera.left = -10;
+            directionalLight.shadow.camera.right = 10;
+            directionalLight.shadow.camera.top = 10;
+            directionalLight.shadow.camera.bottom = -10;
+            scene.add(directionalLight);
+
+            // Create a floor
+            const floorGeometry = new THREE.PlaneGeometry(20, 20);
+            const floorMaterial = new THREE.MeshStandardMaterial({
+                color: 0x222244,
+                metalness: 0,
+                roughness: 0.8
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // Create animated cubes
+            const cubes = [];
+            const colors = [0xff0088, 0x00ff88, 0x0088ff, 0xffaa00, 0xff00ff];
+
+            for (let i = 0; i < 5; i++) {
+                const geometry = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+                const material = new THREE.MeshStandardMaterial({
+                    color: colors[i],
+                    metalness: 0.3,
+                    roughness: 0.4,
+                    emissive: colors[i],
+                    emissiveIntensity: 0.2
+                });
+                const cube = new THREE.Mesh(geometry, material);
+
+                // Position cubes in a circle
+                const angle = (i / 5) * Math.PI * 2;
+                cube.position.set(
+                    Math.cos(angle) * 2,
+                    1.5,
+                    Math.sin(angle) * 2
+                );
+
+                cube.castShadow = true;
+                cube.receiveShadow = true;
+                scene.add(cube);
+                cubes.push(cube);
+            }
+
+            // Create a central sphere
+            const sphereGeometry = new THREE.SphereGeometry(0.3, 32, 32);
+            const sphereMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: 0xffffff,
+                emissiveIntensity: 0.5,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+            sphere.position.set(0, 1.5, 0);
+            sphere.castShadow = true;
+            scene.add(sphere);
+
+            // Add grid helper
+            const gridHelper = new THREE.GridHelper(20, 20, 0x444488, 0x222244);
+            scene.add(gridHelper);
+
+            // Add coordinate axes helper
+            const axesHelper = new THREE.AxesHelper(5);
+            scene.add(axesHelper);
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // XR Session events
+            renderer.xr.addEventListener('sessionstart', () => {
+                updateStatus('VR Session Started! 🥽', 'success');
+                updateDebug('Enjoy your VR experience!');
+
+                // Move camera to proper VR position
+                camera.position.set(0, 1.6, 0);
+            });
+
+            renderer.xr.addEventListener('sessionend', () => {
+                updateStatus('VR Session Ended', 'warning');
+                updateDebug('Returned to standard view');
+
+                // Reset camera position
+                camera.position.set(0, 1.6, 3);
+            });
+
+            // Animation variables
+            let time = 0;
+
+            // Animation loop
+            function animate() {
+                time += 0.01;
+
+                // Animate cubes
+                cubes.forEach((cube, i) => {
+                    cube.rotation.x = time + i * 0.5;
+                    cube.rotation.y = time * 1.5 + i * 0.3;
+                    cube.position.y = 1.5 + Math.sin(time * 2 + i) * 0.3;
+                });
+
+                // Animate central sphere
+                sphere.rotation.y = time;
+                sphere.position.y = 1.5 + Math.sin(time * 3) * 0.2;
+
+                // Pulsate sphere
+                const scale = 1 + Math.sin(time * 5) * 0.1;
+                sphere.scale.set(scale, scale, scale);
+
+                renderer.render(scene, camera);
+            }
+
+            // Start animation loop
+            renderer.setAnimationLoop(animate);
+
+            updateStatus('Scene ready! ✓', 'success');
+
+            // Log WebXR capabilities
+            if ('xr' in navigator && navigator.xr) {
+                console.log('WebXR Capabilities:', {
+                    xr: true,
+                    requestSession: typeof navigator.xr.requestSession === 'function',
+                    isSessionSupported: typeof navigator.xr.isSessionSupported === 'function'
+                });
+            }
+
+        } catch (error) {
+            console.error('Initialization error:', error);
+            updateStatus('Error: ' + error.message, 'error');
+            updateDebug(error.stack);
+        }
+    </script>
+</body>
+</html>

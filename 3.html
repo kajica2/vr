@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Optimized 3D Spatial Healing Protocol with 3D UI</title>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* CSS remains the same, but we add styles for the css3d-container */
+        body { margin: 0; overflow: hidden; }
+        #webgl-container, #css3d-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        #css3d-container {
+            /* This makes the CSS renderer "invisible" to mouse clicks, letting the WebGL canvas handle them */
+            pointer-events: none;
+        }
+        #ui-panel {
+            /* We need to allow pointer events on the panel itself for the dispatched events to work */
+            pointer-events: auto;
+            width: 380px; /* Fixed width is better for 3D layout */
+        }
+        /* ... all your other existing CSS ... */
+    </style>
+</head>
+<body>
+    <div id="webgl-container"></div>
+    <div id="css3d-container"></div>
+
+    <div id="ui-panel" class="hidden"> <button id="close-menu-button">X</button>
+        <h1>🌟 3D Spatial Healing Protocol</h1>
+        </div>
+    
+    <div id="vr-button-container" style="position: fixed; bottom: 20px; left: 50%; z-index: 99;"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { VRButton } from 'three/addons/webxr/VRButton.js';
+        // NEW: Import the CSS3DRenderer and CSS3DObject
+        import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+
+        // --- Global Variables ---
+        let scene, camera, webGLRenderer, css3dRenderer, listener;
+        let world, floatingParticles, particleData = [], platonicSolids = [];
+        let player, clock, vrControllers = [], raycaster;
+        let uiGroup, uiHitTarget; // For the 3D UI
+
+        // --- CONSTANTS ---
+        const VR_MOVEMENT_SPEED = 2.0;
+        const VR_ROTATION_SPEED = Math.PI / 3;
+        
+        // --- Initialization ---
+        function init() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x0d1117, 1, 100);
+            clock = new THREE.Clock();
+            raycaster = new THREE.Raycaster();
+
+            player = new THREE.Group();
+            player.position.set(0, 1.6, 5);
+            scene.add(player);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            player.add(camera);
+
+            // --- 1. DUAL RENDERER SETUP ---
+            // WebGL Renderer (for the main 3D scene)
+            webGLRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            webGLRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+            webGLRenderer.setSize(window.innerWidth, window.innerHeight);
+            webGLRenderer.xr.enabled = true;
+            document.getElementById('webgl-container').appendChild(webGLRenderer.domElement);
+
+            // CSS3D Renderer (for the HTML UI panel)
+            css3dRenderer = new CSS3DRenderer();
+            css3dRenderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('css3d-container').appendChild(css3dRenderer.domElement);
+
+            document.body.appendChild(VRButton.createButton(webGLRenderer));
+            
+            // --- Lighting, Physics, etc. (from previous optimization) ---
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const hemisphereLight = new THREE.HemisphereLight(0x88aaff, 0x223344, 1);
+            scene.add(hemisphereLight);
+            world = new CANNON.World();
+            world.broadphase = new CANNON.SAPBroadphase(world);
+
+            // --- Create Scene Content ---
+            createHealingSpace();
+            createParticles(1000);
+            setupVRControllers();
+            createVRUI(); // Create the 3D UI
+
+            window.addEventListener('resize', onWindowResize);
+            webGLRenderer.setAnimationLoop(animate);
+        }
+
+        // --- 2. CREATE THE 3D UI PANEL ---
+        function createVRUI() {
+            uiGroup = new THREE.Group();
+            
+            const uiPanelElement = document.getElementById('ui-panel');
+            uiPanelElement.classList.remove('hidden'); // Make it visible for the CSS renderer
+            
+            const cssObject = new CSS3DObject(uiPanelElement);
+            
+            // Convert pixels to scene units (this is an approximation, adjust as needed)
+            const scale = 0.002;
+            cssObject.scale.set(scale, scale, scale);
+            cssObject.rotation.y = Math.PI; // Face the object towards the group's front
+            
+            // Create the invisible hit target
+            const panelWidth = uiPanelElement.clientWidth * scale;
+            const panelHeight = uiPanelElement.clientHeight * scale;
+            const hitTargetGeometry = new THREE.PlaneGeometry(panelWidth, panelHeight);
+            const hitTargetMaterial = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0 });
+            
+            uiHitTarget = new THREE.Mesh(hitTargetGeometry, hitTargetMaterial);
+            uiHitTarget.rotation.copy(cssObject.rotation);
+            uiHitTarget.userData.isHitTarget = true; // Flag for raycaster
+
+            uiGroup.add(cssObject);
+            uiGroup.add(uiHitTarget);
+            
+            // Position the entire UI group in front of the player
+            uiGroup.position.set(0, 1.6, 2.5);
+            uiGroup.visible = false; // Start with the UI hidden
+            scene.add(uiGroup);
+        }
+
+        // --- VR Controller Setup ---
+        function setupVRControllers() {
+            const controller1 = webGLRenderer.xr.getController(0); // Left
+            player.add(controller1);
+            
+            const controller2 = webGLRenderer.xr.getController(1); // Right
+            // Add a ray/pointer for interaction
+            const pointerGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -5)]);
+            controller2.add(new THREE.Line(pointerGeom));
+            controller2.addEventListener('selectstart', onSelectStart);
+            player.add(controller2);
+            
+            vrControllers.push({ controller: controller1, handedness: 'left' });
+            vrControllers.push({ controller: controller2, handedness: 'right' });
+        }
+
+        // --- 3. INTERACTION LOGIC ---
+        function onSelectStart(event) {
+            const controller = event.target;
+            
+            // Set raycaster from controller
+            raycaster.setFromXRController(controller);
+
+            const intersects = raycaster.intersectObject(uiHitTarget);
+
+            if (intersects.length > 0) {
+                const intersection = intersects[0];
+                const uv = intersection.uv;
+                
+                const uiPanel = document.getElementById('ui-panel');
+                const x = uv.x * uiPanel.clientWidth;
+                const y = (1 - uv.y) * uiPanel.clientHeight; // UV's Y is inverted
+
+                // Find the element at that 2D coordinate
+                const element = document.elementFromPoint(x, y);
+                
+                if (element) {
+                    // Dispatch a click event to simulate a real click
+                    element.dispatchEvent(new PointerEvent('click', { bubbles: true }));
+                    console.log(`Clicked on: ${element.tagName}#${element.id}`);
+                }
+            }
+        }
+
+        // --- 4. TOGGLE UI & HANDLE INPUT ---
+        function handleControllerInput(delta) {
+            if (!webGLRenderer.xr.isPresenting) return;
+            const session = webGLRenderer.xr.getSession();
+            if (!session || !session.inputSources) return;
+
+            for (const source of session.inputSources) {
+                if (source.gamepad) {
+                    const gamepad = source.gamepad;
+                    const handedness = source.handedness;
+                    
+                    if (handedness === 'left') {
+                        // Left thumbstick: Locomotion (same as before)
+                        // ...
+                        
+                        // Y Button (button index 4 on Quest controllers) to toggle UI
+                        if (gamepad.buttons[4].pressed) {
+                             if (!source.userData || !source.userData.yPressed) {
+                                uiGroup.visible = !uiGroup.visible;
+                                // Position UI in front of camera when it's toggled on
+                                if (uiGroup.visible) {
+                                    const cameraDirection = new THREE.Vector3();
+                                    camera.getWorldDirection(cameraDirection);
+                                    cameraDirection.y = 0; // Keep it on the horizontal plane
+                                    
+                                    const position = player.position.clone().add(cameraDirection.multiplyScalar(2.5));
+                                    uiGroup.position.set(position.x, 1.6, position.z);
+                                    uiGroup.lookAt(player.position.x, 1.6, player.position.z);
+                                }
+                                source.userData = { yPressed: true };
+                            }
+                        } else {
+                            if (source.userData) source.userData.yPressed = false;
+                        }
+                    }
+
+                    if (handedness === 'right') {
+                        // Right thumbstick: Snap Turn (same as before)
+                        // ...
+                    }
+                }
+            }
+        }
+
+        function onWindowResize() { /* ... */ }
+        function createHealingSpace() { /* ... */ }
+        function createParticles(count) { /* ... */ }
+        
+        // --- Animation Loop ---
+        function animate() {
+            const delta = clock.getDelta();
+            
+            // Handle VR input for movement and UI toggle
+            handleControllerInput(delta);
+            
+            // Render BOTH scenes
+            webGLRenderer.render(scene, camera);
+            css3dRenderer.render(scene, camera);
+        }
+        
+        init();
+    </script>
+</body>
+</html>

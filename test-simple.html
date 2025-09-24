@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Healing - Simple Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        #container {
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        #info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 100;
+            max-width: 400px;
+        }
+
+        .success {
+            color: #00ff88;
+        }
+
+        .error {
+            color: #ff4444;
+        }
+
+        #start-btn {
+            background: linear-gradient(45deg, #00ff88, #0088ff);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 20px 0;
+        }
+
+        #start-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>🔮 VR Healing Simple Test</h2>
+        <p>This is a simplified test to verify the application loads correctly.</p>
+        <button id="start-btn" onclick="startTest()">Start Test</button>
+        <div id="status"></div>
+    </div>
+
+    <div id="container"></div>
+
+    <script type="module">
+        import * as THREE from './node_modules/three/build/three.module.js';
+
+        const statusDiv = document.getElementById('status');
+
+        function log(message, type = 'info') {
+            const p = document.createElement('p');
+            p.className = type;
+            p.textContent = message;
+            statusDiv.appendChild(p);
+            console.log(message);
+        }
+
+        window.startTest = async function() {
+            try {
+                log('🚀 Starting test...');
+
+                // Test 1: Three.js initialization
+                log('Testing Three.js...');
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                document.getElementById('container').appendChild(renderer.domElement);
+                log('✅ Three.js initialized', 'success');
+
+                // Test 2: Add a simple cube
+                log('Adding geometry...');
+                const geometry = new THREE.BoxGeometry(1, 1, 1);
+                const material = new THREE.MeshBasicMaterial({ color: 0x00ff88 });
+                const cube = new THREE.Mesh(geometry, material);
+                scene.add(cube);
+                camera.position.z = 5;
+                log('✅ Geometry added', 'success');
+
+                // Test 3: WebXR check
+                log('Checking WebXR support...');
+                if ('xr' in navigator) {
+                    const vrSupported = await navigator.xr.isSessionSupported('immersive-vr');
+                    log(`✅ WebXR available, VR supported: ${vrSupported}`, 'success');
+                } else {
+                    log('⚠️ WebXR not available', 'error');
+                }
+
+                // Test 4: Render loop
+                log('Starting render loop...');
+                let frameCount = 0;
+                function animate() {
+                    requestAnimationFrame(animate);
+                    cube.rotation.x += 0.01;
+                    cube.rotation.y += 0.01;
+                    renderer.render(scene, camera);
+                    frameCount++;
+                    if (frameCount === 60) {
+                        log('✅ Render loop working (60 frames rendered)', 'success');
+                    }
+                }
+                animate();
+
+                // Test 5: Load main app
+                log('Loading main VR Healing App...');
+                const { initializeVRHealing } = await import('./src/index.js');
+                const healingApp = await initializeVRHealing({
+                    container: '#container',
+                    autoStart: false,
+                    enableDebug: true,
+                    useEnhancedLoading: false
+                });
+                log('✅ VR Healing App loaded successfully!', 'success');
+                log('App instance:', 'info');
+                console.log(healingApp);
+
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+                console.error(error);
+            }
+        };
+
+        // Auto-start on load
+        window.addEventListener('DOMContentLoaded', () => {
+            log('Page loaded, ready to test');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+{
+  "timestamp": "2025-09-16T04:49:33.245Z",
+  "totalSize": 373022,
+  "totalSizeKB": "364.28",
+  "bundles": [
+    {
+      "name": "chunk-CyiRYTUt.js",
+      "size": 141277,
+      "sizeKB": 137.97,
+      "percentage": 37.9,
+      "dependencies": {
+        "three": 6,
+        "cannon": 0,
+        "webxr": 0,
+        "audio": 5,
+        "particles": 0,
+        "game": 0
+      }
+    },
+    {
+      "name": "chunk-CY80w-11.js",
+      "size": 82048,
+      "sizeKB": 80.13,
+      "percentage": 22,
+      "dependencies": {
+        "three": 0,
+        "cannon": 0,
+        "webxr": 0,
+        "audio": 0,
+        "particles": 12,
+        "game": 0
+      }
+    },
+    {
+      "name": "index-CP0G6fSi.js",
+      "size": 70992,
+      "sizeKB": 69.33,
+      "percentage": 19,
+      "dependencies": {
+        "three": 22,
+        "cannon": 0,
+        "webxr": 22,
+        "audio": 38,
+        "particles": 26,
+        "game": 123
+      }
+    },
+    {
+      "name": "chunk-Cwg0q6a5.js",
+      "size": 50294,
+      "sizeKB": 49.12,
+      "percentage": 13.5,
+      "dependencies": {
+        "three": 0,
+        "cannon": 1,
+        "webxr": 0,
+        "audio": 11,
+        "particles": 46,
+        "game": 266
+      }
+    },
+    {
+      "name": "chunk-Bdyjwx0A.js",
+      "size": 11096,
+      "sizeKB": 10.84,
+      "percentage": 3,
+      "dependencies": {
+        "three": 0,
+        "cannon": 0,
+        "webxr": 0,
+        "audio": 144,
+        "particles": 0,
+        "game": 0
+      }
+    },
+    {
+      "name": "chunk-BKY6aEQf.js",
+      "size": 10460,
+      "sizeKB": 10.21,
+      "percentage": 2.8,
+      "dependencies": {
+        "three": 0,
+        "cannon": 0,
+        "webxr": 0,
+        "audio": 0,
+        "particles": 26,
+        "game": 0
+      }
+    },
+    {
+      "name": "chunk-Cyezn9zo.js",
+      "size": 6855,
+      "sizeKB": 6.69,
+      "percentage": 1.8,
+      "dependencies": {
+        "three": 0,
+        "cannon": 0,
+        "webxr": 0,
+        "audio": 0,
+        "particles": 1,
+        "game": 0
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "type": "webxr_optimization",
+      "message": "WebXR addons should be dynamically imported when VR is requested"
+    }
+  ]
+}

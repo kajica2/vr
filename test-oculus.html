@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oculus Quest 2 VR Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .status {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            font-size: 1.1em;
+        }
+
+        .success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid #00ff88;
+        }
+
+        .error {
+            background: rgba(255, 68, 68, 0.2);
+            border: 1px solid #ff4444;
+        }
+
+        .warning {
+            background: rgba(255, 170, 0, 0.2);
+            border: 1px solid #ffaa00;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 30px 0;
+            text-align: left;
+        }
+
+        .info-item {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #00ff88;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+
+        button {
+            background: linear-gradient(135deg, #00ff88 0%, #00bbff 100%);
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 255, 136, 0.5);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .debug-panel {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            text-align: left;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .tip {
+            margin-top: 30px;
+            padding: 15px;
+            background: rgba(0, 136, 255, 0.2);
+            border-radius: 10px;
+            border-left: 4px solid #0088ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🥽 Oculus Quest 2 VR Test</h1>
+
+        <div id="status" class="status">
+            Initializing WebXR detection...
+        </div>
+
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Browser</div>
+                <div class="info-value" id="browser-info">Detecting...</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">WebXR API</div>
+                <div class="info-value" id="webxr-info">Checking...</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">VR Support</div>
+                <div class="info-value" id="vr-support">Testing...</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">AR Support</div>
+                <div class="info-value" id="ar-support">Testing...</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Protocol</div>
+                <div class="info-value" id="protocol">N/A</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Secure Context</div>
+                <div class="info-value" id="secure">N/A</div>
+            </div>
+        </div>
+
+        <div>
+            <button id="test-vr-btn" onclick="testVRSupport()">Test VR Support</button>
+            <button id="launch-app-btn" onclick="launchApp()">Launch VR App</button>
+            <button id="debug-btn" onclick="toggleDebug()">Show Debug Info</button>
+        </div>
+
+        <div id="debug-panel" class="debug-panel" style="display: none;">
+            <h3>Debug Information:</h3>
+            <pre id="debug-content"></pre>
+        </div>
+
+        <div class="tip">
+            <strong>💡 Oculus Quest 2 Tips:</strong>
+            <ul style="margin: 10px 0 0 0; padding-left: 20px;">
+                <li>Use Oculus Browser for best compatibility</li>
+                <li>Ensure WebXR is enabled in browser settings</li>
+                <li>Site must be served over HTTPS</li>
+                <li>Close other VR apps before testing</li>
+                <li>Check Settings → Device → Browser → WebXR</li>
+            </ul>
+        </div>
+    </div>
+
+    <script type="module">
+        import { oculusVR } from './src/utils/OculusVRDetection.js';
+
+        const statusDiv = document.getElementById('status');
+        const debugContent = document.getElementById('debug-content');
+        let debugInfo = {};
+
+        async function updateStatus(message, type = 'info') {
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        async function detectBrowser() {
+            const ua = navigator.userAgent;
+            const browserInfo = document.getElementById('browser-info');
+
+            if (ua.includes('OculusBrowser')) {
+                browserInfo.textContent = 'Oculus Browser ✅';
+                browserInfo.style.color = '#00ff88';
+            } else if (ua.includes('Quest')) {
+                browserInfo.textContent = 'Quest Device';
+                browserInfo.style.color = '#ffaa00';
+            } else if (ua.includes('Chrome')) {
+                browserInfo.textContent = 'Chrome Browser';
+            } else if (ua.includes('Firefox')) {
+                browserInfo.textContent = 'Firefox Browser';
+            } else {
+                browserInfo.textContent = 'Unknown Browser';
+            }
+
+            debugInfo.userAgent = ua;
+        }
+
+        async function checkWebXR() {
+            const webxrInfo = document.getElementById('webxr-info');
+
+            if ('xr' in navigator) {
+                webxrInfo.textContent = 'Available ✅';
+                webxrInfo.style.color = '#00ff88';
+                debugInfo.webxrAvailable = true;
+
+                // Log available methods
+                debugInfo.xrMethods = Object.getOwnPropertyNames(navigator.xr);
+                return true;
+            } else {
+                webxrInfo.textContent = 'Not Available ❌';
+                webxrInfo.style.color = '#ff4444';
+                debugInfo.webxrAvailable = false;
+                return false;
+            }
+        }
+
+        async function checkProtocol() {
+            const protocolInfo = document.getElementById('protocol');
+            const secureInfo = document.getElementById('secure');
+
+            protocolInfo.textContent = window.location.protocol;
+
+            if (window.isSecureContext) {
+                secureInfo.textContent = 'Yes ✅';
+                secureInfo.style.color = '#00ff88';
+            } else {
+                secureInfo.textContent = 'No ❌';
+                secureInfo.style.color = '#ff4444';
+            }
+
+            debugInfo.protocol = window.location.protocol;
+            debugInfo.isSecureContext = window.isSecureContext;
+        }
+
+        window.testVRSupport = async function() {
+            updateStatus('Testing VR support...', 'warning');
+
+            try {
+                const vrSupported = await oculusVR.checkVRSupport();
+                const vrInfo = document.getElementById('vr-support');
+                const arInfo = document.getElementById('ar-support');
+
+                if (vrSupported) {
+                    vrInfo.textContent = 'Supported ✅';
+                    vrInfo.style.color = '#00ff88';
+                    updateStatus('VR is fully supported! Ready to launch.', 'success');
+                    document.getElementById('launch-app-btn').disabled = false;
+                } else {
+                    vrInfo.textContent = 'Not Supported ❌';
+                    vrInfo.style.color = '#ff4444';
+                    updateStatus('VR not supported. Check debug info for details.', 'error');
+                }
+
+                // Check AR support
+                if ('xr' in navigator) {
+                    try {
+                        const arSupported = await navigator.xr.isSessionSupported('immersive-ar');
+                        arInfo.textContent = arSupported ? 'Supported ✅' : 'Not Supported';
+                        arInfo.style.color = arSupported ? '#00ff88' : '#888';
+                    } catch {
+                        arInfo.textContent = 'Not Available';
+                        arInfo.style.color = '#888';
+                    }
+                }
+
+                // Update debug info
+                debugInfo = { ...debugInfo, ...oculusVR.getDebugInfo() };
+                updateDebugPanel();
+
+            } catch (error) {
+                updateStatus('Error testing VR: ' + error.message, 'error');
+                console.error(error);
+            }
+        };
+
+        window.launchApp = function() {
+            window.location.href = '/index.html';
+        };
+
+        window.toggleDebug = function() {
+            const panel = document.getElementById('debug-panel');
+            const btn = document.getElementById('debug-btn');
+
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                btn.textContent = 'Hide Debug Info';
+                updateDebugPanel();
+            } else {
+                panel.style.display = 'none';
+                btn.textContent = 'Show Debug Info';
+            }
+        };
+
+        function updateDebugPanel() {
+            debugContent.textContent = JSON.stringify(debugInfo, null, 2);
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', async () => {
+            detectBrowser();
+            checkProtocol();
+            const hasWebXR = await checkWebXR();
+
+            if (hasWebXR) {
+                updateStatus('WebXR detected! Click "Test VR Support" to continue.', 'success');
+            } else {
+                updateStatus('WebXR not available. VR will not work.', 'error');
+
+                // Check common issues
+                if (window.location.protocol !== 'https:') {
+                    updateStatus('Not on HTTPS. WebXR requires secure context.', 'error');
+                } else if (window.self !== window.top) {
+                    updateStatus('Running in iframe. WebXR may be blocked.', 'error');
+                }
+            }
+
+            updateDebugPanel();
+        });
+    </script>
+</body>
+</html>

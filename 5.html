@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Spatial Healing Protocol V2 - Enhanced Edition</title>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #000;
+        }
+        
+        #webgl-container, #css3d-container {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+        }
+        
+        #css3d-container { pointer-events: none; }
+        
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 1s;
+        }
+        
+        .loading-text {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* HUD Elements */
+        #hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .stat-bar {
+            width: 200px;
+            height: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 5px 0;
+            position: relative;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            position: absolute;
+        }
+        
+        .health-fill {
+            background: linear-gradient(90deg, #ff6b6b, #ff4444);
+            box-shadow: 0 0 10px rgba(255,100,100,0.5);
+        }
+        
+        .energy-fill {
+            background: linear-gradient(90deg, #4fc3f7, #29b6f6);
+            box-shadow: 0 0 10px rgba(79,195,247,0.5);
+        }
+        
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffd700;
+            margin-top: 10px;
+        }
+        
+        /* UI Panel */
+        #ui-panel {
+            pointer-events: auto;
+            width: 400px;
+            height: 600px;
+            background: linear-gradient(135deg, rgba(22, 27, 34, 0.95), rgba(30, 40, 50, 0.95));
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(100, 200, 255, 0.3);
+            border-radius: 20px;
+            padding: 2rem;
+            overflow-y: auto;
+            color: #e0e0e0;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 0 30px rgba(100,200,255,0.1);
+        }
+        
+        #ui-panel h1 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+        
+        .ability-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .ability-card:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(100,200,255,0.3);
+        }
+        
+        .ability-card.active {
+            background: linear-gradient(135deg, rgba(100,200,255,0.2), rgba(150,100,255,0.2));
+            border-color: #64b5f6;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin: 10px 5px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(102,126,234,0.6);
+        }
+        
+        /* Crosshair */
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 30px;
+            height: 30px;
+            pointer-events: none;
+            z-index: 99;
+        }
+        
+        .crosshair-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px rgba(255,255,255,0.8);
+        }
+        
+        .crosshair-line {
+            position: absolute;
+            background: rgba(255,255,255,0.6);
+        }
+        
+        .crosshair-line.horizontal {
+            width: 100%;
+            height: 1px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .crosshair-line.vertical {
+            width: 1px;
+            height: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        /* Instructions */
+        #instructions {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 300px;
+            z-index: 98;
+        }
+        
+        #instructions h3 {
+            margin-bottom: 10px;
+            color: #64b5f6;
+        }
+        
+        #instructions p {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loading-text">🌟 Spatial Healing Protocol V2 🌟</div>
+        <div style="color: white;">Loading Enhanced Experience...</div>
+    </div>
+    
+    <!-- HUD -->
+    <div id="hud">
+        <div>Health</div>
+        <div class="stat-bar">
+            <div id="health-bar" class="stat-fill health-fill" style="width: 100%"></div>
+        </div>
+        <div>Energy</div>
+        <div class="stat-bar">
+            <div id="energy-bar" class="stat-fill energy-fill" style="width: 100%"></div>
+        </div>
+        <div id="score" class="score">Score: 0</div>
+        <div id="level" style="margin-top: 10px;">Level: 1</div>
+    </div>
+    
+    <!-- Crosshair -->
+    <div id="crosshair">
+        <div class="crosshair-dot"></div>
+        <div class="crosshair-line horizontal"></div>
+        <div class="crosshair-line vertical"></div>
+    </div>
+    
+    <!-- Instructions -->
+    <div id="instructions">
+        <h3>Controls</h3>
+        <p><strong>Desktop:</strong></p>
+        <p>• Mouse: Look around</p>
+        <p>• WASD: Move</p>
+        <p>• Space: Jump</p>
+        <p>• Shift: Sprint</p>
+        <p>• Click: Heal target</p>
+        <p>• M: Toggle menu</p>
+        <p>• 1-3: Select abilities</p>
+        <p><strong>VR:</strong></p>
+        <p>• Trigger: Heal/Interact</p>
+        <p>• Grip: Toggle menu</p>
+    </div>
+    
+    <!-- WebGL and CSS3D Containers -->
+    <div id="webgl-container"></div>
+    <div id="css3d-container"></div>
+    
+    <!-- UI Panel -->
+    <div id="ui-panel" class="hidden">
+        <h1>✨ Healing Protocol Menu ✨</h1>
+        
+        <div style="margin: 20px 0;">
+            <h3 style="color: #64b5f6; margin-bottom: 10px;">Select Healing Ability:</h3>
+            
+            <div class="ability-card active" data-ability="basic">
+                <h4>💫 Basic Heal</h4>
+                <p>Standard healing beam. Low energy cost.</p>
+                <small>Energy: 10 | Power: 25</small>
+            </div>
+            
+            <div class="ability-card" data-ability="burst">
+                <h4>🌟 Healing Burst</h4>
+                <p>Area healing effect. Heals multiple targets.</p>
+                <small>Energy: 30 | Power: 50</small>
+            </div>
+            
+            <div class="ability-card" data-ability="shield">
+                <h4>🛡️ Protection Shield</h4>
+                <p>Creates a protective barrier around the target.</p>
+                <small>Energy: 20 | Duration: 10s</small>
+            </div>
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <h3 style="color: #64b5f6; margin-bottom: 10px;">Settings:</h3>
+            <button class="btn" id="reset-button">🔄 Reset Scene</button>
+            <button class="btn" id="graphics-button">🎨 Toggle Quality</button>
+            <button class="btn" id="audio-button">🔊 Toggle Audio</button>
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <h3 style="color: #64b5f6; margin-bottom: 10px;">Stats:</h3>
+            <p>Patients Healed: <span id="patients-healed">0</span></p>
+            <p>Total Healing: <span id="total-healing">0</span></p>
+            <p>Time Played: <span id="time-played">0:00</span></p>
+        </div>
+    </div>
+    
+    <div id="vr-button-container" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 99;"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { VRButton } from 'three/addons/webxr/VRButton.js';
+        import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        
+        // --- Game State ---
+        const gameState = {
+            health: 100,
+            energy: 100,
+            score: 0,
+            level: 1,
+            currentAbility: 'basic',
+            patientsHealed: 0,
+            totalHealing: 0,
+            startTime: Date.now(),
+            isPaused: false,
+            audioEnabled: true,
+            graphicsQuality: 'high'
+        };
+        
+        // --- Global Variables ---
+        let scene, camera, webGLRenderer, css3dRenderer, composer;
+        let player, clock, controls, raycaster, mouse;
+        let uiGroup, uiHitTarget;
+        let particles = [], patients = [], effects = [];
+        let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
+        let canJump = false, velocity, direction;
+        let vrControllers = [];
+        let world, playerBody;
+        
+        // --- Initialize ---
+        init();
+        
+        async function init() {
+            // Scene Setup
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x001030, 0.02);
+            clock = new THREE.Clock();
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            velocity = new THREE.Vector3();
+            direction = new THREE.Vector3();
+            
+            // Physics World
+            world = new CANNON.World();
+            world.gravity.set(0, -9.82, 0);
+            world.broadphase = new CANNON.NaiveBroadphase();
+            
+            // Player Setup
+            setupPlayer();
+            
+            // Camera
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            player.add(camera);
+            
+            // Renderers
+            setupRenderers();
+            
+            // Controls
+            setupControls();
+            
+            // Environment
+            createEnvironment();
+            
+            // Lighting
+            setupLighting();
+            
+            // Game Elements
+            createPatients();
+            
+            // UI
+            create3DUIPanel();
+            setupEventListeners();
+            
+            // Hide loading screen
+            setTimeout(() => {
+                const loadingScreen = document.getElementById('loading-screen');
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => loadingScreen.style.display = 'none', 1000);
+            }, 2000);
+            
+            // Start animation loop
+            webGLRenderer.setAnimationLoop(animate);
+        }
+        
+        function setupPlayer() {
+            player = new THREE.Group();
+            player.position.set(0, 1.6, 10);
+            scene.add(player);
+            
+            // Physics body for player
+            const shape = new CANNON.Box(new CANNON.Vec3(0.5, 1.6, 0.5));
+            playerBody = new CANNON.Body({
+                mass: 80,
+                shape: shape,
+                fixedRotation: true
+            });
+            playerBody.position.set(0, 1.6, 10);
+            world.add(playerBody);
+        }
+        
+        function setupRenderers() {
+            // WebGL Renderer
+            webGLRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            webGLRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            webGLRenderer.setSize(window.innerWidth, window.innerHeight);
+            webGLRenderer.xr.enabled = true;
+            webGLRenderer.shadowMap.enabled = true;
+            webGLRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            webGLRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+            webGLRenderer.toneMappingExposure = 1.2;
+            document.getElementById('webgl-container').appendChild(webGLRenderer.domElement);
+            
+            // CSS3D Renderer
+            css3dRenderer = new CSS3DRenderer();
+            css3dRenderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('css3d-container').appendChild(css3dRenderer.domElement);
+            
+            // Post-processing
+            composer = new EffectComposer(webGLRenderer);
+            const renderPass = new RenderPass(scene, camera);
+            composer.addPass(renderPass);
+            
+            const bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                0.5, // strength
+                0.4, // radius
+                0.85 // threshold
+            );
+            composer.addPass(bloomPass);
+            
+            // VR Button
+            document.body.appendChild(VRButton.createButton(webGLRenderer));
+        }
+        
+        function setupControls() {
+            // Desktop controls
+            controls = new OrbitControls(camera, webGLRenderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 2;
+            controls.maxDistance = 50;
+            controls.enabled = false; // Start with FPS controls
+            
+            // VR Controllers
+            for (let i = 0; i < 2; i++) {
+                const controller = webGLRenderer.xr.getController(i);
+                controller.addEventListener('selectstart', onSelectStart);
+                controller.addEventListener('selectend', onSelectEnd);
+                controller.addEventListener('squeezestart', onSqueezeStart);
+                
+                // Controller visuals
+                const geometry = new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8);
+                const material = new THREE.MeshStandardMaterial({
+                    color: i === 0 ? 0xff6b6b : 0x6b6bff,
+                    emissive: i === 0 ? 0xff6b6b : 0x6b6bff,
+                    emissiveIntensity: 0.3
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.rotation.x = -Math.PI / 2;
+                controller.add(mesh);
+                
+                // Laser pointer
+                const laserGeometry = new THREE.BufferGeometry().setFromPoints([
+                    new THREE.Vector3(0, 0, 0),
+                    new THREE.Vector3(0, 0, -5)
+                ]);
+                const laser = new THREE.Line(laserGeometry, new THREE.LineBasicMaterial({
+                    color: i === 0 ? 0xff6b6b : 0x6b6bff,
+                    opacity: 0.5,
+                    transparent: true
+                }));
+                controller.add(laser);
+                
+                player.add(controller);
+                vrControllers.push(controller);
+            }
+        }
+        
+        function setupLighting() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0x404080, 0.4);
+            scene.add(ambientLight);
+            
+            // Hemisphere light
+            const hemisphereLight = new THREE.HemisphereLight(0x8899ff, 0x445588, 0.6);
+            scene.add(hemisphereLight);
+            
+            // Directional light (sun)
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.camera.near = 0.1;
+            directionalLight.shadow.camera.far = 50;
+            directionalLight.shadow.camera.left = -20;
+            directionalLight.shadow.camera.right = 20;
+            directionalLight.shadow.camera.top = 20;
+            directionalLight.shadow.camera.bottom = -20;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+            
+            // Point lights for atmosphere
+            const colors = [0xff00ff, 0x00ffff, 0xffff00];
+            for (let i = 0; i < 3; i++) {
+                const light = new THREE.PointLight(colors[i], 0.3, 20);
+                light.position.set(
+                    Math.random() * 20 - 10,
+                    Math.random() * 5 + 5,
+                    Math.random() * 20 - 10
+                );
+                scene.add(light);
+                
+                // Animate lights
+                light.userData.offset = Math.random() * Math.PI * 2;
+                effects.push({
+                    type: 'floatingLight',
+                    object: light,
+                    offset: light.userData.offset
+                });
+            }
+        }
+        
+        function createEnvironment() {
+            // Ground
+            const groundGeometry = new THREE.PlaneGeometry(100, 100, 50, 50);
+            const groundMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            
+            // Add height variation to ground
+            const vertices = groundGeometry.attributes.position.array;
+            for (let i = 0; i < vertices.length; i += 3) {
+                vertices[i + 2] = Math.sin(vertices[i] * 0.1) * Math.cos(vertices[i + 1] * 0.1) * 0.5;
+            }
+            groundGeometry.computeVertexNormals();
+            
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            
+            // Physics ground
+            const groundShape = new CANNON.Plane();
+            const groundBody = new CANNON.Body({ mass: 0 });
+            groundBody.addShape(groundShape);
+            groundBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+            world.add(groundBody);
+            
+            // Skybox
+            const skyGeometry = new THREE.SphereGeometry(500, 32, 32);
+            const skyMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    time: { value: 0 },
+                    topColor: { value: new THREE.Color(0x0077ff) },
+                    bottomColor: { value: new THREE.Color(0x001155) }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+                        vWorldPosition = worldPosition.xyz;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float time;
+                    uniform vec3 topColor;
+                    uniform vec3 bottomColor;
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        float height = normalize(vWorldPosition).y;
+                        float stars = step(0.98, sin(vWorldPosition.x * 100.0) * sin(vWorldPosition.z * 100.0));
+                        vec3 color = mix(bottomColor, topColor, height);
+                        color += vec3(stars) * 0.2;
+                        gl_FragColor = vec4(color, 1.0);
+                    }
+                `,
+                side: THREE.BackSide
+            });
+            const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+            scene.add(sky);
+            
+            // Decorative pillars
+            const pillarGeometry = new THREE.CylinderGeometry(1, 1.2, 8, 8);
+            const pillarMaterial = new THREE.MeshStandardMaterial({
+                color: 0x4a5568,
+                roughness: 0.5,
+                metalness: 0.5
+            });
+            
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const radius = 15;
+                const pillar = new THREE.Mesh(pillarGeometry, pillarMaterial);
+                pillar.position.set(
+                    Math.cos(angle) * radius,
+                    4,
+                    Math.sin(angle) * radius
+                );
+                pillar.castShadow = true;
+                pillar.receiveShadow = true;
+                scene.add(pillar);
+                
+                // Glowing crystal on top
+                const crystalGeometry = new THREE.OctahedronGeometry(0.5);
+                const crystalMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x00ffff,
+                    emissive: 0x00ffff,
+                    emissiveIntensity: 0.5,
+                    roughness: 0.2,
+                    metalness: 0.8
+                });
+                const crystal = new THREE.Mesh(crystalGeometry, crystalMaterial);
+                crystal.position.copy(pillar.position);
+                crystal.position.y += 4.5;
+                scene.add(crystal);
+                
+                effects.push({
+                    type: 'crystal',
+                    object: crystal,
+                    offset: i * 0.5
+                });
+            }
+            
+            // Particle system for ambience
+            createAmbientParticles();
+        }
+        
+        function createAmbientParticles() {
+            const particleCount = 200;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 50;
+                positions[i * 3 + 1] = Math.random() * 20;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 50;
+                
+                const color = new THREE.Color();
+                color.setHSL(Math.random(), 0.7, 0.5);
+                colors[i * 3] = color.r;
+                colors[i * 3 + 1] = color.g;
+                colors[i * 3 + 2] = color.b;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            const material = new THREE.PointsMaterial({
+                size: 0.1,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending
+            });
+            
+            const particleSystem = new THREE.Points(geometry, material);
+            scene.add(particleSystem);
+            
+            effects.push({
+                type: 'ambientParticles',
+                object: particleSystem
+            });
+        }
+        
+        function createPatients() {
+            const patientColors = [0xff6b6b, 0xffd93d, 0x6bcb77];
+            
+            for (let i = 0; i < 5; i++) {
+                const patientGroup = new THREE.Group();
+                
+                // Body
+                const bodyGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+                const bodyMaterial = new THREE.MeshStandardMaterial({
+                    color: patientColors[i % patientColors.length],
+                    roughness: 0.7,
+                    metalness: 0.1
+                });
+                const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+                body.castShadow = true;
+                body.receiveShadow = true;
+                patientGroup.add(body);
+                
+                // Health indicator
+                const indicatorGeometry = new THREE.RingGeometry(1.2, 1.4, 32);
+                const indicatorMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xff0000,
+                    transparent: true,
+                    opacity: 0.5,
+                    side: THREE.DoubleSide
+                });
+                const indicator = new THREE.Mesh(indicatorGeometry, indicatorMaterial);
+                indicator.rotation.x = -Math.PI / 2;
+                indicator.position.y = -0.9;
+                patientGroup.add(indicator);
+                
+                // Position patients
+                const angle = (i / 5) * Math.PI * 2;
+                patientGroup.position.set(
+                    Math.cos(angle) * 8,
+                    1,
+                    Math.sin(angle) * 8
+                );
+                
+                // Patient data
+                patientGroup.userData = {
+                    health: 50 + Math.random() * 30,
+                    maxHealth: 100,
+                    isPatient: true,
+                    healingReceived: 0,
+                    indicator: indicator
+                };
+                
+                scene.add(patientGroup);
+                patients.push(patientGroup);
+                
+                // Floating animation
+                effects.push({
+                    type: 'patient',
+                    object: patientGroup,
+                    offset: i * 0.5
+                });
+            }
+        }
+        
+        function create3DUIPanel() {
+            uiGroup = new THREE.Group();
+            
+            const uiPanelElement = document.getElementById('ui-panel');
+            uiPanelElement.classList.remove('hidden');
+            
+            const cssObject = new CSS3DObject(uiPanelElement);
+            const scale = 0.005;
+            cssObject.scale.set(scale, scale, scale);
+            
+            const panelWidth = 400 * scale;
+            const panelHeight = 600 * scale;
+            
+            const hitTargetGeometry = new THREE.PlaneGeometry(panelWidth, panelHeight);
+            const hitTargetMaterial = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0,
+                side: THREE.DoubleSide
+            });
+            
+            uiHitTarget = new THREE.Mesh(hitTargetGeometry, hitTargetMaterial);
+            uiHitTarget.userData.isHitTarget = true;
+            
+            uiGroup.add(cssObject);
+            uiGroup.add(uiHitTarget);
+            
+            uiGroup.position.set(0, 1.6, -2);
+            uiGroup.visible = false;
+            scene.add(uiGroup);
+            
+            // Setup UI interactions
+            setupUIInteractions();
+        }
+        
+        function setupUIInteractions() {
+            // Ability cards
+            document.querySelectorAll('.ability-card').forEach(card => {
+                card.addEventListener('click', (e) => {
+                    document.querySelectorAll('.ability-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                    gameState.currentAbility = card.dataset.ability;
+                });
+            });
+            
+            // Buttons
+            document.getElementById('reset-button').addEventListener('click', resetScene);
+            document.getElementById('graphics-button').addEventListener('click', toggleGraphics);
+            document.getElementById('audio-button').addEventListener('click', toggleAudio);
+        }
+        
+        function setupEventListeners() {
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('click', onMouseClick);
+            
+            // Keyboard controls
+            document.addEventListener('keydown', onKeyDown);
+            document.addEventListener('keyup', onKeyUp);
+            
+            // Lock pointer for FPS controls
+            webGLRenderer.domElement.addEventListener('click', () => {
+                if (!webGLRenderer.xr.isPresenting) {
+                    webGLRenderer.domElement.requestPointerLock();
+                }
+            });
+            
+            document.addEventListener('pointerlockchange', () => {
+                controls.enabled = !document.pointerLockElement;
+            });
+        }
+        
+        // --- Event Handlers ---
+        function onKeyDown(event) {
+            switch(event.code) {
+                case 'KeyW': moveForward = true; break;
+                case 'KeyS': moveBackward = true; break;
+                case 'KeyA': moveLeft = true; break;
+                case 'KeyD': moveRight = true; break;
+                case 'Space': if (canJump) velocity.y = 5; break;
+                case 'ShiftLeft': /* Sprint */ break;
+                case 'KeyM': toggleUIVisibility(); break;
+                case 'Digit1': selectAbility('basic'); break;
+                case 'Digit2': selectAbility('burst'); break;
+                case 'Digit3': selectAbility('shield'); break;
+            }
+        }
+        
+        function onKeyUp(event) {
+            switch(event.code) {
+                case 'KeyW': moveForward = false; break;
+                case 'KeyS': moveBackward = false; break;
+                case 'KeyA': moveLeft = false; break;
+                case 'KeyD': moveRight = false; break;
+            }
+        }
+        
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Mouse look for FPS controls
+            if (document.pointerLockElement === webGLRenderer.domElement) {
+                camera.rotation.y -= event.movementX * 0.002;
+                camera.rotation.x -= event.movementY * 0.002;
+                camera.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, camera.rotation.x));
+            }
+        }
+        
+        function onMouseClick() {
+            if (!webGLRenderer.xr.isPresenting && document.pointerLockElement) {
+                performHealing();
+            }
+        }
+        
+        function onSelectStart(event) {
+            const controller = event.target;
+            performHealing(controller);
+        }
+        
+        function onSelectEnd(event) {
+            // Handle select end
+        }
+        
+        function onSqueezeStart(event) {
+            toggleUIVisibility();
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            webGLRenderer.setSize(window.innerWidth, window.innerHeight);
+            css3dRenderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // --- Game Logic ---
+        function performHealing(controller = null) {
+            if (gameState.energy < 10) return;
+            
+            // Setup raycaster
+            if (controller) {
+                const tempMatrix = new THREE.Matrix4();
+                tempMatrix.identity().extractRotation(controller.matrixWorld);
+                raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
+                raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
+            } else {
+                raycaster.setFromCamera(mouse, camera);
+            }
+            
+            // Check for patient intersection
+            const intersects = raycaster.intersectObjects(patients, true);
+            
+            if (intersects.length > 0) {
+                const patient = intersects[0].object.parent;
+                if (patient.userData.isPatient) {
+                    healPatient(patient);
+                    createHealingEffect(intersects[0].point);
+                }
+            }
+        }
+        
+        function healPatient(patient) {
+            const ability = getAbilityData(gameState.currentAbility);
+            
+            if (gameState.energy >= ability.cost) {
+                patient.userData.health = Math.min(patient.userData.health + ability.power, patient.userData.maxHealth);
+                gameState.energy = Math.max(0, gameState.energy - ability.cost);
+                gameState.score += ability.power;
+                gameState.totalHealing += ability.power;
+                
+                // Update health indicator
+                const healthRatio = patient.userData.health / patient.userData.maxHealth;
+                patient.userData.indicator.material.color.setHSL(healthRatio * 0.3, 1, 0.5);
+                patient.userData.indicator.material.opacity = 0.3 + (1 - healthRatio) * 0.5;
+                
+                // Check if fully healed
+                if (patient.userData.health >= patient.userData.maxHealth) {
+                    gameState.patientsHealed++;
+                    respawnPatient(patient);
+                }
+                
+                updateHUD();
+            }
+        }
+        
+        function respawnPatient(patient) {
+            // Reset patient
+            patient.userData.health = 30 + Math.random() * 40;
+            const angle = Math.random() * Math.PI * 2;
+            patient.position.set(
+                Math.cos(angle) * 8,
+                1,
+                Math.sin(angle) * 8
+            );
+            
+            // Victory effect
+            createVictoryEffect(patient.position);
+        }
+        
+        function createHealingEffect(position) {
+            const particleCount = 20;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount; i++) {
+                const angle = (i / particleCount) * Math.PI * 2;
+                positions[i * 3] = position.x + Math.cos(angle) * 0.5;
+                positions[i * 3 + 1] = position.y;
+                positions[i * 3 + 2] = position.z + Math.sin(angle) * 0.5;
+                
+                colors[i * 3] = 0;
+                colors[i * 3 + 1] = 1;
+                colors[i * 3 + 2] = 0.5;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            const material = new THREE.PointsMaterial({
+                size: 0.2,
+                vertexColors: true,
+                transparent: true,
+                opacity: 1,
+                blending: THREE.AdditiveBlending
+            });
+            
+            const effect = new THREE.Points(geometry, material);
+            scene.add(effect);
+            
+            effects.push({
+                type: 'healing',
+                object: effect,
+                lifetime: 1,
+                age: 0
+            });
+        }
+        
+        function createVictoryEffect(position) {
+            const geometry = new THREE.SphereGeometry(0.1, 8, 8);
+            const material = new THREE.MeshBasicMaterial({
+                color: 0xffd700,
+                transparent: true,
+                opacity: 1
+            });
+            
+            for (let i = 0; i < 8; i++) {
+                const particle = new THREE.Mesh(geometry, material.clone());
+                particle.position.copy(position);
+                scene.add(particle);
+                
+                effects.push({
+                    type: 'victory',
+                    object: particle,
+                    velocity: new THREE.Vector3(
+                        (Math.random() - 0.5) * 5,
+                        Math.random() * 5 + 2,
+                        (Math.random() - 0.5) * 5
+                    ),
+                    lifetime: 2,
+                    age: 0
+                });
+            }
+        }
+        
+        function getAbilityData(ability) {
+            const abilities = {
+                basic: { cost: 10, power: 25 },
+                burst: { cost: 30, power: 50 },
+                shield: { cost: 20, power: 35 }
+            };
+            return abilities[ability] || abilities.basic;
+        }
+        
+        function selectAbility(ability) {
+            gameState.currentAbility = ability;
+            document.querySelectorAll('.ability-card').forEach(card => {
+                card.classList.toggle('active', card.dataset.ability === ability);
+            });
+        }
+        
+        function toggleUIVisibility() {
+            uiGroup.visible = !uiGroup.visible;
+            
+            if (uiGroup.visible) {
+                if (webGLRenderer.xr.isPresenting) {
+                    const cameraDirection = new THREE.Vector3();
+                    camera.getWorldDirection(cameraDirection);
+                    cameraDirection.y = 0;
+                    const position = player.position.clone().add(cameraDirection.multiplyScalar(2));
+                    uiGroup.position.set(position.x, 1.6, position.z);
+                    uiGroup.lookAt(player.position.x, 1.6, player.position.z);
+                } else {
+                    uiGroup.position.set(0, 1.6, -2);
+                    uiGroup.lookAt(camera.position);
+                }
+            }
+        }
+        
+        function updateHUD() {
+            document.getElementById('health-bar').style.width = gameState.health + '%';
+            document.getElementById('energy-bar').style.width = gameState.energy + '%';
+            document.getElementById('score').textContent = 'Score: ' + Math.floor(gameState.score);
+            document.getElementById('level').textContent = 'Level: ' + gameState.level;
+            document.getElementById('patients-healed').textContent = gameState.patientsHealed;
+            document.getElementById('total-healing').textContent = Math.floor(gameState.totalHealing);
+            
+            // Update time played
+            const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('time-played').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        function resetScene() {
+            gameState.health = 100;
+            gameState.energy = 100;
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.patientsHealed = 0;
+            gameState.totalHealing = 0;
+            gameState.startTime = Date.now();
+            
+            patients.forEach(patient => {
+                patient.userData.health = 50 + Math.random() * 30;
+            });
+            
+            updateHUD();
+        }
+        
+        function toggleGraphics() {
+            gameState.graphicsQuality = gameState.graphicsQuality === 'high' ? 'low' : 'high';
+            webGLRenderer.shadowMap.enabled = gameState.graphicsQuality === 'high';
+        }
+        
+        function toggleAudio() {
+            gameState.audioEnabled = !gameState.audioEnabled;
+        }
+        
+        // --- Animation Loop ---
+        function animate() {
+            const delta = clock.getDelta();
+            const time = clock.getElapsedTime();
+            
+            // Update physics
+            world.step(delta);
+            
+            // Sync player position with physics
+            if (!webGLRenderer.xr.isPresenting) {
+                player.position.copy(playerBody.position);
+                handleMovement(delta);
+            } else {
+                handleVRMovement(delta);
+            }
+            
+            // Regenerate energy
+            gameState.energy = Math.min(100, gameState.energy + delta * 5);
+            
+            // Update effects
+            updateEffects(delta, time);
+            
+            // Update HUD
+            updateHUD();
+            
+            // Render
+            if (gameState.graphicsQuality === 'high' && composer) {
+                composer.render();
+            } else {
+                webGLRenderer.render(scene, camera);
+            }
+            css3dRenderer.render(scene, camera);
+        }
+        
+        function handleMovement(delta) {
+            if (document.pointerLockElement !== webGLRenderer.domElement) return;
+            
+            const speed = 10;
+            velocity.x -= velocity.x * 10 * delta;
+            velocity.z -= velocity.z * 10 * delta;
+            
+            direction.z = Number(moveForward) - Number(moveBackward);
+            direction.x = Number(moveRight) - Number(moveLeft);
+            direction.normalize();
+            
+            if (moveForward || moveBackward) velocity.z -= direction.z * speed * delta;
+            if (moveLeft || moveRight) velocity.x -= direction.x * speed * delta;
+            
+            const moveVector = new THREE.Vector3(velocity.x, 0, velocity.z);
+            moveVector.applyQuaternion(camera.quaternion);
+            
+            playerBody.position.x += moveVector.x;
+            playerBody.position.z += moveVector.z;
+            
+            // Simple gravity
+            if (playerBody.position.y > 1.6) {
+                velocity.y -= 9.8 * delta;
+                playerBody.position.y += velocity.y * delta;
+            } else {
+                playerBody.position.y = 1.6;
+                canJump = true;
+                velocity.y = 0;
+            }
+        }
+        
+        function handleVRMovement(delta) {
+            // VR locomotion (simplified)
+            if (vrControllers[0] && vrControllers[0].userData.isSelecting) {
+                const direction = new THREE.Vector3(0, 0, -1);
+                direction.applyQuaternion(vrControllers[0].quaternion);
+                direction.y = 0;
+                direction.normalize();
+                player.position.add(direction.multiplyScalar(delta * 3));
+            }
+        }
+        
+        function updateEffects(delta, time) {
+            // Update all effects
+            for (let i = effects.length - 1; i >= 0; i--) {
+                const effect = effects[i];
+                
+                switch(effect.type) {
+                    case 'crystal':
+                        effect.object.rotation.y = time + effect.offset;
+                        effect.object.position.y += Math.sin(time * 2 + effect.offset) * 0.01;
+                        break;
+                        
+                    case 'patient':
+                        effect.object.position.y = 1 + Math.sin(time + effect.offset) * 0.2;
+                        effect.object.rotation.y = time * 0.5;
+                        break;
+                        
+                    case 'floatingLight':
+                        effect.object.position.x += Math.sin(time + effect.offset) * 0.01;
+                        effect.object.position.z += Math.cos(time + effect.offset) * 0.01;
+                        break;
+                        
+                    case 'ambientParticles':
+                        effect.object.rotation.y = time * 0.1;
+                        break;
+                        
+                    case 'healing':
+                        effect.age += delta;
+                        if (effect.age >= effect.lifetime) {
+                            scene.remove(effect.object);
+                            effects.splice(i, 1);
+                        } else {
+                            const positions = effect.object.geometry.attributes.position.array;
+                            for (let j = 0; j < positions.length; j += 3) {
+                                positions[j + 1] += delta * 2;
+                            }
+                            effect.object.geometry.attributes.position.needsUpdate = true;
+                            effect.object.material.opacity = 1 - (effect.age / effect.lifetime);
+                        }
+                        break;
+                        
+                    case 'victory':
+                        effect.age += delta;
+                        if (effect.age >= effect.lifetime) {
+                            scene.remove(effect.object);
+                            effects.splice(i, 1);
+                        } else {
+                            effect.object.position.add(effect.velocity.clone().multiplyScalar(delta));
+                            effect.velocity.y -= 10 * delta;
+                            effect.object.material.opacity = 1 - (effect.age / effect.lifetime);
+                        }
+                        break;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

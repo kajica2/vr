@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Spatial Healing Protocol</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117;
+            color: #c9d1d9;
+            overflow: hidden;
+            position: relative;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        #ui-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 380px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        @media (min-width: 768px) {
+            #ui-panel {
+                top: 2rem;
+                left: 2rem;
+                transform: none;
+                width: 380px;
+            }
+        }
+        h1 {
+            color: #58a6ff;
+            font-size: 24px;
+            text-align: center;
+        }
+        h3 {
+            color: #8b949e;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        input, button, select, textarea {
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #30363d;
+            background-color: #21262d;
+            color: #c9d1d9;
+            font-size: 1rem;
+            width: 100%;
+        }
+        button {
+            cursor: pointer;
+            background-color: #2ea043;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #34d058;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #status {
+            padding: 10px;
+            margin-top: 15px;
+            background: #161b22;
+            border-left: 4px solid #58a6ff;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #c9d1d9;
+        }
+        .frequency-display {
+            background-color: #161b22;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .frequency-row {
+            display: flex;
+            justify-content: space-between;
+        }
+        .label {
+            color: #8b949e;
+        }
+        .value {
+            color: #c9d1d9;
+            font-weight: bold;
+        }
+        #user-id-display {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            z-index: 100;
+        }
+        #vr-button {
+            background-color: #8b5cf6;
+            transition: background-color 0.3s;
+        }
+        #vr-button:hover {
+            background-color: #a78bfa;
+        }
+        .slider-container {
+            margin: 15px 0;
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #666;
+        }
+        input[type="range"] {
+            width: 100%;
+            margin: 10px 0;
+            accent-color: #58a6ff;
+        }
+        #close-menu-button {
+            background: transparent;
+            color: #8b949e;
+            font-size: 1rem;
+            align-self: flex-end;
+            width: fit-content;
+            margin: 0;
+            padding: 0;
+        }
+        #close-menu-button:hover {
+            color: #c9d1d9;
+        }
+        #menu-toggle-button {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 4rem;
+            height: 4rem;
+            border-radius: 50%;
+            background: #2ea043;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            display: block;
+            z-index: 20;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+        #menu-toggle-button:hover {
+            transform: scale(1.1);
+        }
+
+        .solid-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .solid-buttons button {
+            background-color: #1a1e22;
+            border: 1px solid #30363d;
+            font-size: 0.8rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <div id="ui-panel">
+        <button id="close-menu-button">X</button>
+        <h1>🌟 3D Spatial Healing Protocol</h1>
+        <div id="status">Connecting to the collective soundscape...</div>
+
+        <div class="section">
+            <h3>🎚️ Your Personal Sound</h3>
+            <button id="record-button">Record Breath</button>
+            <div id="audio-file-name" class="text-xs text-center mt-2">No audio recorded yet.</div>
+            <button id="share-button" disabled>Share Sound</button>
+        </div>
+
+        <div class="section">
+            <h3>🧘 Protocol & Intention</h3>
+            <div id="protocols">
+                <button class="protocol-item" data-protocol="chakra">Chakra Alignment</button>
+                <button class="protocol-item" data-protocol="grounding">Earth Grounding</button>
+                <button class="protocol-item" data-protocol="cosmic">Cosmic Connection</button>
+                <button class="protocol-item" data-protocol="heart">Heart Coherence</button>
+                <button class="protocol-item" data-protocol="dna">DNA Activation</button>
+                <button class="protocol-item" data-protocol="geometric">Geometric Harmony</button>
+                <button class="protocol-item" data-protocol="planetary">Planetary Alignment</button>
+            </div>
+            <textarea id="intention" placeholder="Enter your healing intention or goal"></textarea>
+            <button id="generate-affirmations">Generate Affirmations</button>
+            <button id="generate-thematic-affirmations" disabled>Generate Thematic Affirmations</button>
+        </div>
+
+        <div class="section">
+            <h3>🎨 Visuals</h3>
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>Particle Count</span>
+                    <span id="particle-value">1000</span>
+                </div>
+                <input type="range" id="particle-slider" min="0" max="10000" value="1000">
+            </div>
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>Particle Size</span>
+                    <span id="particle-size-value">0.2</span>
+                </div>
+                <input type="range" id="particle-size-slider" min="0.01" max="1.0" value="0.2" step="0.01">
+            </div>
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>Particle Speed</span>
+                    <span id="particle-speed-value">25%</span>
+                </div>
+                <input type="range" id="particle-speed-slider" min="0" max="100" value="25">
+            </div>
+            <div class="slider-container">
+                <div class="slider-label">
+                    <span>Sound Intensity</span>
+                    <span id="sound-intensity-value">50%</span>
+                </div>
+                <input type="range" id="sound-intensity-slider" min="0" max="100" value="50">
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>✨ Platonic Solids</h3>
+            <div id="solid-buttons" class="solid-buttons">
+                <button id="add-tetrahedron">Tetrahedron</button>
+                <button id="add-octahedron">Octahedron</button>
+                <button id="add-icosahedron">Icosahedron</button>
+                <button id="add-dodecahedron">Dodecahedron</button>
+            </div>
+            <div id="solid-size-panel" class="section hidden">
+                <h3>Set Size for <span id="solid-name"></span></h3>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Size</span>
+                        <span id="solid-size-value">2.0</span>
+                    </div>
+                    <input type="range" id="solid-size-slider" min="0.5" max="5.0" value="2.0" step="0.1">
+                </div>
+                <button id="place-solid-button">Place Solid</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>🌐 Collaborate</h3>
+            <input type="text" id="partner-id-input" placeholder="Enter partner's User ID" disabled>
+            <button id="connect-button" disabled>Connect to Partner</button>
+        </div>
+        
+        <div class="frequency-display">
+            <div class="frequency-row">
+                <span class="label">Current Frequency:</span>
+                <span class="value" id="freq-value">N/A</span>
+            </div>
+            <div class="frequency-row">
+                <span class="label">State:</span>
+                <span class="value" id="freq-state">Awaiting Protocol</span>
+            </div>
+             <div class="frequency-row">
+                <span class="label">Collisions:</span>
+                <span class="value" id="collision-count">0</span>
+            </div>
+        </div>
+
+        <button id="initiate-motion-button">Initiate Motion</button>
+        <button id="reset-button">Reset Scene</button>
+        <button id="cosmic-arpeggio-button" class="mt-2 hidden">Cosmic Arpeggio</button>
+
+        <button id="vr-button" style="display:none;">Enter VR</button>
+    </div>
+    
+    <button id="menu-toggle-button">Menu</button>
+    <div id="user-id-display">Loading User ID...</div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        setLogLevel('debug');
+
+        const __app_id = typeof window.__app_id !== 'undefined' ? window.__app_id : 'default-app-id';
+        const __firebase_config = typeof window.__firebase_config !== 'undefined' ? window.__firebase_config : '{}';
+        const __initial_auth_token = typeof window.__initial_auth_token !== 'undefined' ? window.__initial_auth_token : null;
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let userId = 'loading...';
+        let isAuthReady = false;
+        let mySoundObject = null;
+        let myPanner = null;
+        let myAudioBuffer = null;
+        let soundSources = {};
+        let activeProtocol = null;
+        let geometricPoints = null;
+        let floatingParticles = null;
+        let particleData = [];
+        let vrAffirmations = [];
+        let planetaryBodies = [];
+        let solfeggioZones = [];
+        let platonicSolids = [];
+        let arpeggioGroup = null;
+        let arpeggioTones = [];
+        let arpeggioPlaying = false;
+        let hasInitializedMotion = false;
+        let particleCollisionCount = 0;
+        const VR_MOVEMENT_SPEED = 0.1;
+
+        const statusElement = document.getElementById('status');
+        const recordButton = document.getElementById('record-button');
+        const shareButton = document.getElementById('share-button');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const intentionTextarea = document.getElementById('intention');
+        const generateButton = document.getElementById('generate-affirmations');
+        const protocolsContainer = document.getElementById('protocols');
+        const vrButton = document.getElementById('vr-button');
+        const particleSlider = document.getElementById('particle-slider');
+        const particleSizeSlider = document.getElementById('particle-size-slider');
+        const particleSpeedSlider = document.getElementById('particle-speed-slider');
+        const soundIntensitySlider = document.getElementById('sound-intensity-slider');
+        const particleValue = document.getElementById('particle-value');
+        const particleSizeValue = document.getElementById('particle-size-slider');
+        const particleSpeedValue = document.getElementById('particle-speed-value');
+        const soundIntensityValue = document.getElementById('sound-intensity-value');
+        const collisionCountElement = document.getElementById('collision-count');
+        const closeMenuButton = document.getElementById('close-menu-button');
+        const menuToggleButton = document.getElementById('menu-toggle-button');
+        const uiPanel = document.getElementById('ui-panel');
+        const generateThematicAffirmationsButton = document.getElementById('generate-thematic-affirmations');
+        const solidButtons = document.getElementById('solid-buttons');
+        const solidSizePanel = document.getElementById('solid-size-panel');
+        const solidNameSpan = document.getElementById('solid-name');
+        const solidSizeSlider = document.getElementById('solid-size-slider');
+        const solidSizeValueSpan = document.getElementById('solid-size-value');
+        const placeSolidButton = document.getElementById('place-solid-button');
+        const cosmicArpeggioButton = document.getElementById('cosmic-arpeggio-button');
+        const initiateMotionButton = document.getElementById('initiate-motion-button');
+        const resetButton = document.getElementById('reset-button');
+
+        let currentSolidType = null;
+
+
+        const API_KEY = "";
+        const GEMINI_TEXT_API = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${API_KEY}`;
+        const GEMINI_TTS_API = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${API_KEY}`;
+        const GEMINI_IMG_API = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${API_KEY}`;
+
+        // --- Core Authentication and Setup ---
+        async function initAuth() {
+            try {
+                if (__initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                userId = auth.currentUser.uid;
+                userIdDisplay.textContent = `User ID: ${userId}`;
+                isAuthReady = true;
+                updateStatus("Authentication successful. Ready to create your sound.");
+                enableUI();
+                initSoundListener();
+            } catch (error) {
+                console.error("Authentication failed:", error);
+                updateStatus("Authentication failed. Please try again.");
+            }
+        }
+
+        function enableUI() {
+            recordButton.disabled = false;
+            generateButton.disabled = false;
+            document.getElementById('partner-id-input').disabled = false;
+            document.getElementById('connect-button').disabled = false;
+        }
+
+        function updateStatus(message) {
+            statusElement.textContent = message;
+        }
+
+        // --- Audio Recording & Persistence ---
+        let isRecording = false;
+        let recorder;
+        let recordedAudioChunks = [];
+        let audioContext;
+        let hasInteracted = false;
+
+        recordButton.addEventListener('click', async () => {
+            if (!hasInteracted) {
+                await speakMessage("Welcome to the healing protocol. Please record your breath.");
+                hasInteracted = true;
+            }
+
+            if (isRecording) {
+                recorder.stop();
+                isRecording = false;
+                recordButton.textContent = 'Record Breath';
+                updateStatus("Recording stopped. Processing sound...");
+            } else {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recorder = new MediaRecorder(stream);
+                    recordedAudioChunks = [];
+
+                    recorder.ondataavailable = (event) => {
+                        recordedAudioChunks.push(event.data);
+                    };
+
+                    recorder.onstop = async () => {
+                        const audioBlob = new Blob(recordedAudioChunks, { type: 'audio/webm' });
+                        const arrayBuffer = await audioBlob.arrayBuffer();
+                        myAudioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                        
+                        audioFileName.textContent = 'Sound Recorded!';
+                        shareButton.disabled = false;
+                        updateStatus("Sound recorded successfully. Ready to share.");
+                    };
+
+                    recorder.start();
+                    isRecording = true;
+                    recordButton.textContent = 'Stop Recording';
+                    updateStatus("Recording your breath... Click again to stop.");
+                } catch (error) {
+                    console.error("Mic access error:", error);
+                    updateStatus("Failed to access microphone. Please allow access.");
+                }
+            }
+        });
+
+        shareButton.addEventListener('click', async () => {
+            if (!myAudioBuffer) {
+                updateStatus("Please record your breath first.");
+                return;
+            }
+            updateStatus("Sharing your sound with the collective...");
+            shareButton.disabled = true;
+
+            try {
+                const panner = new THREE.PositionalAudio(listener);
+                panner.setBuffer(myAudioBuffer);
+                panner.setLoop(true);
+                panner.setRefDistance(1);
+                panner.play();
+
+                const soundDocRef = doc(db, `artifacts/${__app_id}/public/data/healing_sounds`, userId);
+                await setDoc(soundDocRef, {
+                    size: 5,
+                    position: {
+                        x: (Math.random() - 0.5) * 20,
+                        y: (Math.random() - 0.5) * 20,
+                        z: (Math.random() - 0.5) * 20
+                    },
+                    timestamp: Date.now()
+                });
+                
+                if (mySoundObject) {
+                    scene.remove(mySoundObject);
+                    mySoundObject.geometry.dispose();
+                    mySoundObject.material.dispose();
+                }
+
+                const geometry = new THREE.SphereGeometry(5, 32, 32);
+                const material = new THREE.MeshBasicMaterial({ color: 0x58a6ff, wireframe: true });
+                mySoundObject = new THREE.Mesh(geometry, material);
+                mySoundObject.position.set(0, 0, -20);
+                scene.add(mySoundObject);
+                mySoundObject.add(panner);
+                myPanner = panner;
+
+                updateStatus("Your sound is now part of the world!");
+                speakMessage("Your sound is now part of the shared world.");
+
+            } catch (error) {
+                console.error("Error sharing sound:", error);
+                updateStatus("Failed to share sound. Please try again.");
+            } finally {
+                shareButton.disabled = false;
+            }
+        });
+
+        // --- Gemini API & Protocols ---
+        async function speakMessage(text) {
+            const payload = {
+                contents: [{ parts: [{ text: text }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: { prebuiltVoiceConfig: { voiceName: "Iapetus" } }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+            try {
+                if (audioContext && audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+                const response = await fetch(GEMINI_TTS_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const audioData = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                const mimeType = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.mimeType;
+
+                if (audioData && mimeType) {
+                    const audioBlob = new Blob([base64ToArrayBuffer(audioData)], { type: mimeType });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+                } else {
+                    throw new Error("Invalid audio data from API.");
+                }
+            } catch (error) {
+                console.error("Error with TTS API:", error);
+            }
+        }
+
+        generateButton.addEventListener('click', async () => {
+            const intention = intentionTextarea.value.trim();
+            if (!intention) {
+                updateStatus("Please enter your healing intention first.");
+                return;
+            }
+            updateStatus("Generating personalized affirmations...");
+            speakMessage("Generating affirmations for your intention. Please wait a moment.");
+            generateButton.disabled = true;
+
+            const prompt = `Based on the healing intention "${intention}", generate 5 powerful and positive affirmations. Format the response as a JSON array of strings.`;
+            try {
+                const response = await fetch(GEMINI_TEXT_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const affirmations = JSON.parse(jsonText);
+
+                if (Array.isArray(affirmations)) {
+                    updateStatus("Affirmations generated. Listen and repeat them.");
+                    for (const affirmation of affirmations) {
+                        await speakMessage(affirmation);
+                    }
+                } else {
+                    throw new Error("Invalid JSON format.");
+                }
+            } catch (error) {
+                console.error("Error generating affirmations:", error);
+                updateStatus("Failed to generate affirmations. Please try again.");
+            } finally {
+                generateButton.disabled = false;
+            }
+        });
+        
+        generateThematicAffirmationsButton.addEventListener('click', async () => {
+            if (!activeProtocol) {
+                updateStatus("Please select a protocol first.");
+                return;
+            }
+            updateStatus("Generating thematic affirmations...");
+            generateThematicAffirmationsButton.disabled = true;
+
+            const protocolPrompts = {
+                'chakra': `Generate 5 affirmations for chakra alignment and energy flow.`,
+                'grounding': `Generate 5 affirmations for grounding, stability, and connecting with the Earth.`,
+                'cosmic': `Generate 5 affirmations about connecting to cosmic energy and universal consciousness.`,
+                'heart': `Generate 5 affirmations focused on heart coherence, love, and compassion.`,
+                'dna': `Generate 5 affirmations for cellular renewal and activating your potential at a DNA level.`,
+                'geometric': `Generate 5 affirmations about finding balance, order, and clarity through sacred geometry.`,
+                'planetary': `Generate 5 affirmations about harmonizing with the energy of the planets and the cosmos.`
+            };
+            
+            const prompt = protocolPrompts[activeProtocol] || "Generate 5 general healing affirmations.";
+
+            try {
+                const response = await fetch(GEMINI_TEXT_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const affirmations = JSON.parse(jsonText);
+
+                if (Array.isArray(affirmations)) {
+                    updateStatus("Thematic affirmations generated. Listen and absorb them.");
+                    for (const affirmation of affirmations) {
+                        await speakMessage(affirmation);
+                    }
+                } else {
+                    throw new Error("Invalid JSON format.");
+                }
+            } catch (error) {
+                console.error("Error generating thematic affirmations:", error);
+                updateStatus("Failed to generate thematic affirmations.");
+            } finally {
+                generateThematicAffirmationsButton.disabled = false;
+            }
+        });
+
+
+        // Helper functions for TTS
+        function base64ToArrayBuffer(base64) {
+            const binary_string = window.atob(base64);
+            const len = binary_string.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary_string.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // --- Firestore & Collaboration ---
+        function initSoundListener() {
+            const soundsRef = collection(db, `artifacts/${__app_id}/public/data/healing_sounds`);
+            onSnapshot(soundsRef, (snapshot) => {
+                snapshot.docChanges().forEach(change => {
+                    const soundData = change.doc.data();
+                    const soundId = change.doc.id;
+
+                    if (soundId === userId) {
+                        return; // Don't process my own sound changes from Firestore
+                    }
+                    
+                    if (change.type === "added" || change.type === "modified") {
+                        if (!soundSources[soundId]) {
+                            createOtherUserSound(soundId, soundData);
+                        } else {
+                            updateOtherUserSound(soundId, soundData);
+                        }
+                    } else if (change.type === "removed") {
+                        removeOtherUserSound(soundId);
+                    }
+                });
+            });
+        }
+        
+        function createOtherUserSound(soundId, soundData) {
+            const geometry = new THREE.SphereGeometry(soundData.size, 32, 32);
+            const material = new THREE.MeshStandardMaterial({ color: 0xffa500, wireframe: true, emissive: 0xffa500, emissiveIntensity: 0.5 });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(soundData.position.x, soundData.position.y, soundData.position.z);
+            scene.add(mesh);
+            soundSources[soundId] = { mesh };
+            updateStatus(`A new sound from user ${soundId} has joined the space.`);
+        }
+        
+        function updateOtherUserSound(soundId, soundData) {
+            const source = soundSources[soundId];
+            if (source) {
+                source.mesh.position.set(soundData.position.x, soundData.position.y, soundData.position.z);
+                source.mesh.scale.set(1, 1, 1).multiplyScalar(soundData.size / 5);
+            }
+        }
+
+        function removeOtherUserSound(soundId) {
+            const source = soundSources[soundId];
+            if (source) {
+                scene.remove(source.mesh);
+                source.mesh.geometry.dispose();
+                source.mesh.material.dispose();
+                delete soundSources[soundId];
+                updateStatus(`Sound from user ${soundId} has left.`);
+            }
+        }
+
+        // --- Three.js Scene Setup & Animation ---
+        let scene, camera, renderer, listener, vrSession = null;
+        const container = document.getElementById('canvas-container');
+        const solarSystemBaseY = 10;
+        
+        // Physics world
+        let world;
+
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            if (renderer.xr) {
+                renderer.xr.enabled = true;
+            }
+            container.appendChild(renderer.domElement);
+
+            listener = new THREE.AudioListener();
+            camera.add(listener);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.7);
+            directionalLight.position.set(5, 10, 5);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+            
+            // Add new, ethereal lighting
+            const pointLight1 = new THREE.PointLight(0x00ffff, 1, 50);
+            pointLight1.position.set(10, 10, 10);
+            scene.add(pointLight1);
+            
+            const pointLight2 = new THREE.PointLight(0xff00ff, 1, 50);
+            pointLight2.position.set(-10, -10, -10);
+            scene.add(pointLight2);
+
+            // Add fog for atmosphere
+            scene.fog = new THREE.Fog(0x0d1117, 1, 100);
+
+            // Initialize physics world
+            world = new CANNON.World();
+            world.gravity.set(0, -9.82, 0); // Standard gravity
+            world.broadphase = new CANNON.NaiveBroadphase();
+            world.solver.iterations = 10;
+
+            createHealingSpace();
+            createParticles(particleSlider.value);
+            
+            // Now that renderer and camera are defined, attach event listeners
+            window.addEventListener('resize', () => {
+                if (camera) {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
+            });
+            
+            if (renderer.xr) {
+                renderer.xr.addEventListener('sessionend', () => {
+                    uiPanel.style.display = 'flex';
+                    vrAffirmations.forEach(affirmation => {
+                        scene.remove(affirmation);
+                        affirmation.geometry.dispose();
+                        affirmation.material.dispose();
+                    });
+                    vrAffirmations = [];
+                });
+            }
+        }
+
+        function createHealingSpace() {
+            const floorGeometry = new THREE.PlaneGeometry(40, 40);
+            const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x111144, metalness: 0.5, roughness: 0.5, transparent: true, opacity: 0.8 });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+            
+            // Add floor to physics world
+            const groundShape = new CANNON.Plane();
+            const groundBody = new CANNON.Body({ mass: 0 });
+            groundBody.addShape(groundShape);
+            groundBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+            world.addBody(groundBody);
+        }
+
+        // Floating particles
+        function createParticles(count) {
+            if (floatingParticles) {
+                scene.remove(floatingParticles);
+                floatingParticles.geometry.dispose();
+                floatingParticles.material.dispose();
+            }
+
+            const particlesGeometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            particleData = [];
+
+            for (let i = 0; i < count; i++) {
+                const x = (Math.random() - 0.5) * 60;
+                const y = (Math.random() - 0.5) * 60;
+                const z = (Math.random() - 0.5) * 60;
+                positions[i * 3] = x;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = z;
+                
+                particleData.push({
+                    x: x, y: y, z: z,
+                    vx: (Math.random() - 0.5) * 0.1,
+                    vy: (Math.random() - 0.5) * 0.1,
+                    vz: (Math.random() - 0.5) * 0.1
+                });
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particlesMaterial = new THREE.PointsMaterial({
+                color: 0x58a6ff,
+                size: parseFloat(particleSizeSlider.value),
+                transparent: true,
+                opacity: 0.6
+            });
+            floatingParticles = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(floatingParticles);
+        }
+
+        particleSlider.addEventListener('input', () => {
+            const newCount = particleSlider.value;
+            particleValue.textContent = newCount;
+            createParticles(newCount);
+        });
+
+        particleSizeSlider.addEventListener('input', () => {
+            const newSize = parseFloat(particleSizeSlider.value);
+            particleSizeValue.textContent = newSize.toFixed(2);
+            if (floatingParticles) {
+                floatingParticles.material.size = newSize;
+            }
+        });
+        
+        soundIntensitySlider.addEventListener('input', () => {
+            const newIntensity = parseFloat(soundIntensitySlider.value) / 100;
+            soundIntensityValue.textContent = `${soundIntensitySlider.value}%`;
+            if (myPanner) {
+                myPanner.gain.gain.value = newIntensity;
+            }
+        });
+
+        let mouseX = 0, mouseY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // Keyboard controls
+        const keys = {};
+        document.addEventListener('keydown', (event) => {
+            keys[event.key.toLowerCase()] = true;
+        });
+
+        document.addEventListener('keyup', (event) => {
+            keys[event.key.toLowerCase()] = false;
+        });
+        
+        initiateMotionButton.addEventListener('click', () => {
+            hasInitializedMotion = true;
+            updateStatus("Motion initiated. Avoid the particles!");
+        });
+        
+        resetButton.addEventListener('click', resetScene);
+
+        function resetScene() {
+            particleCollisionCount = 0;
+            collisionCountElement.textContent = particleCollisionCount;
+            clearVisuals();
+            createHealingSpace();
+            createParticles(particleSlider.value);
+            camera.position.set(0, 5, 15);
+            camera.lookAt(0, 0, 0);
+            updateStatus("Scene reset.");
+        }
+
+        // Clear existing visuals
+        function clearVisuals() {
+            // Clear Three.js scene objects
+            scene.traverse(object => {
+                if (object.geometry && object.geometry !== undefined) {
+                    object.geometry.dispose();
+                }
+                if (object.material && object.material !== undefined) {
+                    object.material.dispose();
+                }
+                if (object.texture && object.texture !== undefined) {
+                    object.texture.dispose();
+                }
+            });
+            while(scene.children.length > 0){ 
+                const child = scene.children[0];
+                if (child.isMesh || child.isLine || child.isPoints) {
+                    scene.remove(child);
+                } else {
+                    scene.children.shift();
+                }
+            }
+            createHealingSpace();
+            createParticles(particleSlider.value);
+            // Restore shared sound objects
+            for (const soundId in soundSources) {
+                scene.add(soundSources[soundId].mesh);
+            }
+
+            // Clear physics bodies and meshes
+            for (let i = 0; i < platonicSolids.length; i++) {
+                world.remove(platonicSolids[i].body);
+            }
+            platonicSolids = [];
+
+            planetaryBodies = [];
+            solfeggioZones = [];
+
+            // Stop any playing audio
+            if (audioContext && audioContext.state !== 'closed') {
+                audioContext.close();
+            }
+
+            if (arpeggioGroup) {
+                scene.remove(arpeggioGroup);
+                arpeggioGroup = null;
+                arpeggioTones = [];
+                arpeggioPlaying = false;
+            }
+
+            vrAffirmations.forEach(affirmation => {
+                scene.remove(affirmation);
+                affirmation.geometry.dispose();
+                affirmation.material.dispose();
+            });
+            vrAffirmations = [];
+
+            cosmicArpeggioButton.classList.add('hidden');
+            hasInitializedMotion = false;
+        }
+        
+        // New Geometric Harmony Protocol Visual
+        function createGeometricHarmonyVisual() {
+            clearVisuals();
+            const points = [];
+            const segments = 1000;
+            const radius = 10;
+            const S = Math.sin;
+            const C = Math.cos;
+
+            for (let i = 0; i < segments; i++) {
+                const u = (i / segments) * Math.PI * 2;
+                const v = (i / segments) * Math.PI;
+
+                const x = radius * C(u) * S(v);
+                const y = radius * S(u) * C(v);
+                const z = radius * S(v) * S(u);
+
+                points.push(new THREE.Vector3(x, y, z));
+            }
+
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            const material = new THREE.LineBasicMaterial({ color: 0x58a6ff, linewidth: 2 });
+            geometricPoints = new THREE.Line(geometry, material);
+            scene.add(geometricPoints);
+        }
+
+        // New Planetary Alignment Protocol Visual
+        function createPlanetaryVisuals() {
+            clearVisuals();
+            
+            const solfeggioFrequencies = [
+                { hz: 396, name: 'Ut - Liberation' },
+                { hz: 417, name: 'Re - Change' },
+                { hz: 528, name: 'Mi - Transformation' },
+                { hz: 639, name: 'Fa - Harmony' },
+                { hz: 741, name: 'Sol - Intuition' },
+                { hz: 852, name: 'La - Awakening' }
+            ];
+
+            const sunLight = new THREE.PointLight(0xffa500, 200, 100);
+            scene.add(sunLight);
+
+            const planetData = [
+                { size: 1.5, color: 0xffa500, emissive: 0xffa500, orbitRadius: 0, speed: 0, name: 'Sun', frequency: null },
+                { size: 0.3, color: 0xaaaaaa, orbitRadius: 5, speed: 0.005, name: 'Mercury', frequency: solfeggioFrequencies[0] },
+                { size: 0.5, color: 0xffd700, orbitRadius: 7, speed: 0.004, name: 'Venus', frequency: solfeggioFrequencies[1] },
+                { size: 0.6, color: 0x0000ff, orbitRadius: 9, speed: 0.003, name: 'Earth', frequency: solfeggioFrequencies[2] },
+                { size: 0.4, color: 0xff0000, orbitRadius: 11, speed: 0.002, name: 'Mars', frequency: solfeggioFrequencies[3] },
+                { size: 1.2, color: 0x8b4513, orbitRadius: 15, speed: 0.001, name: 'Jupiter', frequency: solfeggioFrequencies[4] },
+                { size: 1.0, color: 0xd2b48c, orbitRadius: 18, speed: 0.0008, name: 'Saturn', frequency: solfeggioFrequencies[5] }
+            ];
+            
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            const zones = [
+                { position: new THREE.Vector3(12, solarSystemBaseY, 0), size: 3, frequency: solfeggioFrequencies[0], color: 0xff0000 },
+                { position: new THREE.Vector3(-12, solarSystemBaseY, 0), size: 3, frequency: solfeggioFrequencies[1], color: 0x00ff00 },
+                { position: new THREE.Vector3(0, solarSystemBaseY + 12, 0), size: 3, frequency: solfeggioFrequencies[2], color: 0x0000ff },
+                { position: new THREE.Vector3(0, solarSystemBaseY - 12, 0), size: 3, frequency: solfeggioFrequencies[3], color: 0xffff00 },
+                { position: new THREE.Vector3(0, solarSystemBaseY, 12), size: 3, frequency: solfeggioFrequencies[4], color: 0xff00ff },
+                { position: new THREE.Vector3(0, solarSystemBaseY, -12), size: 3, frequency: solfeggioFrequencies[5], color: 0x00ffff }
+            ];
+
+            zones.forEach(zoneData => {
+                const geometry = new THREE.BoxGeometry(zoneData.size, zoneData.size, zoneData.size);
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: zoneData.color, 
+                    transparent: true, 
+                    opacity: 0.1, 
+                    wireframe: true 
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.copy(zoneData.position);
+                scene.add(mesh);
+
+                solfeggioZones.push({
+                    mesh: mesh,
+                    boundingBox: new THREE.Box3().setFromObject(mesh),
+                    frequency: zoneData.frequency,
+                    isPlaying: false
+                });
+            });
+
+            planetData.forEach(data => {
+                const isSun = data.name === 'Sun';
+                const planetGeometry = new THREE.SphereGeometry(data.size, 32, 32);
+                const planetMaterial = new THREE.MeshStandardMaterial({
+                    color: data.color,
+                    roughness: isSun ? 0 : 0.8,
+                    metalness: isSun ? 0 : 0.2,
+                    emissive: isSun ? data.emissive : 0x000000,
+                    emissiveIntensity: isSun ? 1.5 : 0
+                });
+                const planetMesh = new THREE.Mesh(planetGeometry, planetMaterial);
+                scene.add(planetMesh);
+                
+                planetaryBodies.push({
+                    mesh: planetMesh,
+                    size: data.size,
+                    orbitRadius: data.orbitRadius,
+                    orbitAngle: Math.random() * Math.PI * 2,
+                    speed: data.speed,
+                    name: data.name,
+                    frequency: data.frequency,
+                    wobbleSpeed: Math.random() * 0.05 + 0.02,
+                    wobbleOffset: Math.random() * Math.PI * 2,
+                    baseY: solarSystemBaseY,
+                    mass: data.size * data.size * data.size,
+                    isMoving: false
+                });
+                
+                if (!isSun) {
+                    const orbitRingGeometry = new THREE.TorusGeometry(data.orbitRadius, 0.02, 16, 100);
+                    const orbitRingMaterial = new THREE.MeshBasicMaterial({ color: data.color, transparent: true, opacity: 0.2 });
+                    const orbitRing = new THREE.Mesh(orbitRingGeometry, orbitRingMaterial);
+                    orbitRing.rotation.x = Math.PI / 2;
+                    orbitRing.position.y = solarSystemBaseY;
+                    scene.add(orbitRing);
+                }
+            });
+
+            cosmicArpeggioButton.classList.remove('hidden');
+        }
+        
+        function playTone(frequency, duration) {
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            const oscillator = audioContext.createOscillator();
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            oscillator.type = 'sine';
+
+            const gainNode = audioContext.createGain();
+            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        protocolsContainer.addEventListener('click', (e) => {
+            const protocolItem = e.target.closest('.protocol-item');
+            if (protocolItem) {
+                const protocol = protocolItem.dataset.protocol;
+                if (activeProtocol === protocol) {
+                    activeProtocol = null;
+                    clearVisuals();
+                    updateStatus("Protocol deactivated. Returning to shared soundscape.");
+                    generateThematicAffirmationsButton.disabled = true;
+                } else {
+                    activeProtocol = protocol;
+                    document.querySelectorAll('.protocol-item').forEach(item => {
+                        item.classList.remove('active');
+                    });
+                    protocolItem.classList.add('active');
+                    generateThematicAffirmationsButton.disabled = false;
+
+                    if (protocol === 'geometric') {
+                        clearVisuals();
+                        createGeometricHarmonyVisual();
+                        updateStatus("Geometric Harmony protocol activated. Meditate on the shapes.");
+                    } else if (protocol === 'planetary') {
+                        clearVisuals();
+                        createPlanetaryVisuals();
+                        updateStatus("Planetary Alignment protocol activated. Meditate on the cosmos.");
+                    } else {
+                        clearVisuals();
+                        updateStatus(`Selected ${protocolItem.textContent} protocol.`);
+                    }
+                }
+            }
+        });
+
+        closeMenuButton.addEventListener('click', () => {
+            uiPanel.style.display = 'none';
+        });
+
+        menuToggleButton.addEventListener('click', () => {
+            uiPanel.style.display = uiPanel.style.display === 'none' ? 'flex' : 'none';
+        });
+
+        // Platonic Solid Creation
+        function createPlatonicSolid(type, size) {
+            let geometry;
+            let shape;
+            let vertices, faces;
+
+            switch (type) {
+                case 'tetrahedron':
+                    geometry = new THREE.TetrahedronGeometry(size);
+                    vertices = [
+                        new CANNON.Vec3(1, 1, 1),
+                        new CANNON.Vec3(-1, -1, 1),
+                        new CANNON.Vec3(-1, 1, -1),
+                        new CANNON.Vec3(1, -1, -1)
+                    ].map(v => v.scale(size / 2));
+                    faces = [
+                        [0, 3, 2],
+                        [0, 1, 3],
+                        [0, 2, 1],
+                        [1, 2, 3]
+                    ];
+                    shape = new CANNON.ConvexPolyhedron(vertices, faces);
+                    break;
+                case 'octahedron':
+                    geometry = new THREE.OctahedronGeometry(size);
+                    vertices = [
+                        new CANNON.Vec3(1, 0, 0),
+                        new CANNON.Vec3(-1, 0, 0),
+                        new CANNON.Vec3(0, 1, 0),
+                        new CANNON.Vec3(0, -1, 0),
+                        new CANNON.Vec3(0, 0, 1),
+                        new CANNON.Vec3(0, 0, -1)
+                    ].map(v => v.scale(size / 2));
+                    faces = [
+                        [0, 2, 4],
+                        [0, 4, 3],
+                        [0, 3, 5],
+                        [0, 5, 2],
+                        [1, 2, 5],
+                        [1, 5, 3],
+                        [1, 3, 4],
+                        [1, 4, 2]
+                    ];
+                    shape = new CANNON.ConvexPolyhedron(vertices, faces);
+                    break;
+                case 'icosahedron':
+                    geometry = new THREE.IcosahedronGeometry(size);
+                    const t = (1 + Math.sqrt(5)) / 2;
+                    vertices = [
+                        new CANNON.Vec3(-1, t, 0), new CANNON.Vec3(1, t, 0), new CANNON.Vec3(-1, -t, 0), new CANNON.Vec3(1, -t, 0),
+                        new CANNON.Vec3(0, -1, t), new CANNON.Vec3(0, 1, t), new CANNON.Vec3(0, -1, -t), new CANNON.Vec3(0, 1, -t),
+                        new CANNON.Vec3(t, 0, -1), new CANNON.Vec3(t, 0, 1), new CANNON.Vec3(-t, 0, -1), new CANNON.Vec3(-t, 0, 1)
+                    ].map(v => v.scale(size / 2));
+                    faces = [
+                        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+                        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+                        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+                        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
+                    ];
+                    shape = new CANNON.ConvexPolyhedron(vertices, faces);
+                    break;
+                case 'dodecahedron':
+                    geometry = new THREE.DodecahedronGeometry(size);
+                    const phi = (1 + Math.sqrt(5)) / 2;
+                    const a = 1 / phi;
+                    vertices = [
+                        new CANNON.Vec3(1, 1, 1), new CANNON.Vec3(1, 1, -1), new CANNON.Vec3(1, -1, 1), new CANNON.Vec3(1, -1, -1),
+                        new CANNON.Vec3(-1, 1, 1), new CANNON.Vec3(-1, 1, -1), new CANNON.Vec3(-1, -1, 1), new CANNON.Vec3(-1, -1, -1),
+                        new CANNON.Vec3(0, a, phi), new CANNON.Vec3(0, a, -phi), new CANNON.Vec3(0, -a, phi), new CANNON.Vec3(0, -a, -phi),
+                        new CANNON.Vec3(a, phi, 0), new CANNON.Vec3(a, -phi, 0), new CANNON.Vec3(-a, phi, 0), new CANNON.Vec3(-a, -phi, 0),
+                        new CANNON.Vec3(phi, 0, a), new CANNON.Vec3(phi, 0, -a), new CANNON.Vec3(-phi, 0, a), new CANNON.Vec3(-phi, 0, -a)
+                    ].map(v => v.scale(size / 2));
+                    faces = [
+                        [0, 8, 4, 14, 12], [0, 16, 17, 1, 12], [1, 9, 5, 14, 12], [1, 17, 3, 11, 9],
+                        [2, 13, 15, 6, 10], [2, 10, 8, 0, 16], [3, 13, 2, 16, 17], [3, 11, 7, 15, 13],
+                        [4, 18, 19, 5, 14], [4, 14, 12, 0, 8], [5, 9, 11, 7, 19], [6, 15, 7, 19, 18],
+                        [6, 10, 8, 4, 18], [7, 11, 3, 13, 15], [8, 10, 6, 18, 4], [9, 8, 1]
+                    ].map(face => face.reverse()); // Flip faces for correct winding
+                    shape = new CANNON.ConvexPolyhedron(vertices, faces);
+                    break;
+            }
+
+            const material = new THREE.MeshStandardMaterial({ color: 0x58a6ff, wireframe: true, emissive: 0x58a6ff, emissiveIntensity: 0.5 });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(Math.random() * 10 - 5, 20, Math.random() * 10 - 5);
+            scene.add(mesh);
+
+            const body = new CANNON.Body({ mass: size * 5 });
+            body.addShape(shape);
+            body.position.copy(mesh.position);
+            world.addBody(body);
+
+            platonicSolids.push({ mesh, body });
+        }
+
+        solidButtons.addEventListener('click', (e) => {
+            const button = e.target.closest('button');
+            if (button) {
+                currentSolidType = button.id.replace('add-', '');
+                solidNameSpan.textContent = button.textContent;
+                solidSizePanel.classList.remove('hidden');
+                solidButtons.classList.add('hidden');
+            }
+        });
+
+        solidSizeSlider.addEventListener('input', () => {
+            solidSizeValueSpan.textContent = solidSizeSlider.value;
+        });
+
+        placeSolidButton.addEventListener('click', () => {
+            const size = parseFloat(solidSizeSlider.value);
+            createPlatonicSolid(currentSolidType, size);
+            solidSizePanel.classList.add('hidden');
+            solidButtons.classList.remove('hidden');
+        });
+
+        // Dragging functionality
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let isDragging = false;
+        let selectedSolid = null;
+        let dragConstraint = null;
+
+        window.addEventListener('mousedown', (e) => {
+            if (solidSizePanel.classList.contains('hidden')) {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(platonicSolids.map(s => s.mesh));
+
+                if (intersects.length > 0) {
+                    const intersectedObject = intersects[0].object;
+                    selectedSolid = platonicSolids.find(s => s.mesh === intersectedObject);
+                    if (selectedSolid) {
+                        isDragging = true;
+                        const position = intersects[0].point;
+                        const pivot = new CANNON.Vec3(position.x, position.y, position.z);
+                        const localPivot = selectedSolid.body.pointToLocalFrame(pivot);
+                        dragConstraint = new CANNON.PointToPointConstraint(selectedSolid.body, localPivot, pivot);
+                        world.addConstraint(dragConstraint);
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isDragging && selectedSolid) {
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+                const pos = raycaster.ray.at(15, new THREE.Vector3());
+                dragConstraint.pivotB.copy(new CANNON.Vec3(pos.x, pos.y, pos.z));
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isDragging && dragConstraint) {
+                world.removeConstraint(dragConstraint);
+                isDragging = false;
+                selectedSolid = null;
+                dragConstraint = null;
+            }
+        });
+        
+        // Cosmic Arpeggio Tones
+        const cosmicArpeggioFrequencies = [396, 528, 852];
+        let audioBuffers = {};
+        
+        async function createArpeggioTones() {
+            if (audioContext && audioContext.state !== 'closed') {
+                audioContext.close();
+            }
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+            for (const freq of cosmicArpeggioFrequencies) {
+                if (!audioBuffers[freq]) {
+                    const oscillator = audioContext.createOscillator();
+                    oscillator.frequency.setValueAtTime(freq, 0);
+                    oscillator.type = 'sine';
+                    const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+                    const channel = buffer.getChannelData(0);
+                    for (let i = 0; i < channel.length; i++) {
+                        channel[i] = Math.sin(2 * Math.PI * freq * i / audioContext.sampleRate);
+                    }
+                    audioBuffers[freq] = buffer;
+                }
+            }
+        }
+        
+        async function startCosmicArpeggio() {
+            if (arpeggioPlaying) {
+                stopCosmicArpeggio();
+                return;
+            }
+
+            arpeggioPlaying = true;
+            cosmicArpeggioButton.textContent = 'Stop Arpeggio';
+            updateStatus('Cosmic Arpeggio started. Listen to the harmonic tones.');
+            
+            arpeggioGroup = new THREE.Group();
+            scene.add(arpeggioGroup);
+            arpeggioTones = [];
+            
+            const positions = [
+                new THREE.Vector3(-10, 0, 0),
+                new THREE.Vector3(10, 0, 0),
+                new THREE.Vector3(0, 0, -10)
+            ];
+
+            const colors = [0xff00ff, 0x00ff00, 0x00ffff];
+
+            await createArpeggioTones();
+
+            for (let i = 0; i < cosmicArpeggioFrequencies.length; i++) {
+                const freq = cosmicArpeggioFrequencies[i];
+                const color = colors[i];
+                const position = positions[i];
+
+                const audioSource = new THREE.PositionalAudio(listener);
+                audioSource.setBuffer(audioBuffers[freq]);
+                audioSource.setLoop(true);
+                audioSource.setRefDistance(5);
+                audioSource.setVolume(0.5);
+
+                const geometry = new THREE.SphereGeometry(1.5, 32, 32);
+                const material = new THREE.MeshStandardMaterial({
+                    color: color,
+                    transparent: true,
+                    opacity: 0.8,
+                    emissive: color,
+                    emissiveIntensity: 0.5
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.copy(position);
+                mesh.add(audioSource);
+                arpeggioGroup.add(mesh);
+                arpeggioTones.push({ mesh, audioSource });
+                
+                setTimeout(() => {
+                    audioSource.play();
+                }, i * 1000); 
+            }
+        }
+        
+        function stopCosmicArpeggio() {
+            if (arpeggioGroup) {
+                scene.remove(arpeggioGroup);
+                arpeggioGroup = null;
+            }
+            arpeggioTones.forEach(tone => {
+                tone.audioSource.stop();
+            });
+            arpeggioTones = [];
+            arpeggioPlaying = false;
+            cosmicArpeggioButton.textContent = 'Cosmic Arpeggio';
+            updateStatus('Cosmic Arpeggio stopped.');
+        }
+
+        cosmicArpeggioButton.addEventListener('click', startCosmicArpeggio);
+
+
+        const timeStep = 1 / 60;
+        let lastTime = 0;
+        let isMenuOpen = false;
+        let prevLeftButtonState = false;
+
+        // --- VR Controller Menu ---
+        let vrMenuGroup;
+        const vrRaycaster = new THREE.Raycaster();
+        const vrIntersections = [];
+
+        function createVrMenu() {
+            // Main menu container group
+            vrMenuGroup = new THREE.Group();
+            vrMenuGroup.visible = false;
+            camera.add(vrMenuGroup);
+            
+            const planeGeometry = new THREE.PlaneGeometry(1, 1.5);
+            const planeMaterial = new THREE.MeshBasicMaterial({ color: 0x161b22, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+            const background = new THREE.Mesh(planeGeometry, planeMaterial);
+            background.position.set(0, 1.6, -1.5);
+            background.rotation.x = -0.3;
+            vrMenuGroup.add(background);
+
+            const title = createTextMesh('3D Spatial Healing', 0.1, 0xFFFFFF);
+            title.position.set(0, 2.2, -1.45);
+            vrMenuGroup.add(title);
+
+            // Create buttons
+            const buttonData = [
+                { text: 'Start Motion', id: 'initiate-motion-button' },
+                { text: 'Reset Scene', id: 'reset-button' },
+                { text: 'Chakra Alignment', id: 'protocol-chakra' },
+                { text: 'Planetary Alignment', id: 'protocol-planetary' }
+            ];
+
+            let yPosition = 2.0;
+            buttonData.forEach((data, index) => {
+                const buttonMesh = createTexturedButton(data.text);
+                buttonMesh.position.set(0, yPosition, -1.45);
+                buttonMesh.userData = { id: data.id };
+                vrMenuGroup.add(buttonMesh);
+                yPosition -= 0.3;
+            });
+        }
+        
+        function createTexturedButton(text) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 512;
+            canvas.height = 128;
+
+            context.fillStyle = '#2ea043';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.fillStyle = 'white';
+            context.font = 'bold 60px Inter';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, canvas.width / 2, canvas.height / 2);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.MeshBasicMaterial({ map: texture });
+            const geometry = new THREE.PlaneGeometry(0.8, 0.2);
+            return new THREE.Mesh(geometry, material);
+        }
+        
+        function createTextMesh(text, size, color) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = 1024;
+            canvas.height = 256;
+
+            context.fillStyle = `#${color.toString(16)}`;
+            context.font = 'bold 120px Inter';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, 512, 128);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+            const geometry = new THREE.PlaneGeometry(size * text.length, size);
+            return new THREE.Mesh(geometry, material);
+        }
+
+        // Function to generate and place VR affirmations
+        async function generateAndPlaceVRAffirmations() {
+            const prompt = `Generate 5 positive, uplifting, and calming affirmations for a VR meditation space. They should be one-sentence long.`;
+            try {
+                const response = await fetch(GEMINI_TEXT_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const affirmations = JSON.parse(jsonText);
+
+                if (Array.isArray(affirmations)) {
+                    updateStatus("Affirmations generated for VR. Look around to see them.");
+                    const radius = 10;
+                    affirmations.forEach((text, index) => {
+                        const angle = (index / affirmations.length) * Math.PI * 2;
+                        const x = Math.sin(angle) * radius;
+                        const z = Math.cos(angle) * radius;
+                        const y = 1.5;
+
+                        const canvas = document.createElement('canvas');
+                        const context = canvas.getContext('2d');
+                        canvas.width = 1024;
+                        canvas.height = 256;
+                        context.fillStyle = 'white';
+                        context.font = 'bold 80px Inter';
+                        context.textAlign = 'center';
+                        context.fillText(text, 512, 128);
+
+                        const texture = new THREE.CanvasTexture(canvas);
+                        const material = new THREE.MeshStandardMaterial({ map: texture, transparent: true, emissive: 0xffffff, emissiveIntensity: 1.0 });
+                        const geometry = new THREE.PlaneGeometry(8, 2);
+                        const mesh = new THREE.Mesh(geometry, material);
+                        mesh.position.set(x, y, z);
+                        mesh.lookAt(0, y, 0);
+
+                        vrAffirmations.push(mesh);
+                        scene.add(mesh);
+                    });
+                }
+            } catch (error) {
+                console.error("Error generating VR affirmations:", error);
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const now = performance.now();
+            const delta = (now - lastTime) / 1000;
+            world.step(timeStep, delta);
+            lastTime = now;
+
+            if (renderer.xr && renderer.xr.isPresenting) {
+                if (vrSession) {
+                    // VR Controller input
+                    const gamepads = navigator.getGamepads();
+                    for (const gamepad of gamepads) {
+                        if (gamepad) {
+                            if (gamepad.hand === 'left') {
+                                const leftButtonState = gamepad.buttons[0].pressed;
+                                if (leftButtonState && !prevLeftButtonState) {
+                                    isMenuOpen = !isMenuOpen;
+                                }
+                                prevLeftButtonState = leftButtonState;
+                                uiPanel.style.display = 'none'; // Keep HTML UI hidden
+                                if (vrMenuGroup) {
+                                    vrMenuGroup.visible = isMenuOpen;
+                                }
+                            }
+                            if (gamepad.hand === 'right') {
+                                const controller = renderer.xr.getController(1); // 1 is the index for the right controller
+                                const raycaster = new THREE.Raycaster();
+                                const tempMatrix = new THREE.Matrix4();
+                                tempMatrix.extractRotation( controller.matrixWorld );
+                                raycaster.ray.origin.setFromMatrixPosition( controller.matrixWorld );
+                                raycaster.ray.direction.set( 0, 0, - 1 ).applyMatrix4( tempMatrix );
+                                vrIntersections.length = 0;
+                                vrRaycaster.setFromCamera( {x: 0, y: 0}, camera );
+                                vrRaycaster.ray = raycaster.ray;
+
+                                // Check for intersections with VR menu buttons
+                                const intersections = vrRaycaster.intersectObjects( vrMenuGroup.children, true );
+                                if (intersections.length > 0) {
+                                    const intersectedObject = intersections[0].object;
+                                    // Highlight intersected object
+                                    // Handle button click on primary button press
+                                }
+                            }
+                        }
+                    }
+                    
+                    // VR head movement
+                    const forward = new THREE.Vector3();
+                    camera.getWorldDirection(forward);
+                    const moveFactor = -forward.y;
+                    camera.position.addScaledVector(forward, VR_MOVEMENT_SPEED * moveFactor);
+                }
+            } else {
+                // Keyboard movement
+                const moveSpeed = 0.5;
+                const forward = new THREE.Vector3();
+                camera.getWorldDirection(forward);
+                forward.y = 0;
+                forward.normalize();
+                
+                const right = new THREE.Vector3();
+                right.crossVectors(camera.up, forward);
+                
+                if (keys.w) camera.position.addScaledVector(forward, moveSpeed);
+                if (keys.s) camera.position.addScaledVector(forward, -moveSpeed);
+                if (keys.a) camera.position.addScaledVector(right, -moveSpeed);
+                if (keys.d) camera.position.addScaledVector(right, moveSpeed);
+
+                // Mouse camera controls
+                camera.position.x += (mouseX * 5 - camera.position.x) * 0.05;
+                camera.position.y += (mouseY * 5 + solarSystemBaseY - camera.position.y) * 0.05;
+                camera.position.z = 15;
+                camera.lookAt(0, solarSystemBaseY, 0);
+
+                if (listener) {
+                    listener.position.copy(camera.position);
+                }
+            }
+            
+            const particleSpeed = parseFloat(particleSpeedSlider.value) / 10000;
+
+            if (activeProtocol === 'geometric' && geometricPoints) {
+                const time = Date.now() * particleSpeed;
+                geometricPoints.rotation.x = time * 0.5;
+                geometricPoints.rotation.y = time;
+                geometricPoints.rotation.z = time * 0.7;
+            } else if (activeProtocol === 'planetary' && planetaryBodies.length > 0) {
+                const time = Date.now() * particleSpeed;
+                
+                world.gravity.set(0, 0, 0);
+
+                // Apply custom planetary gravity to platonic solids
+                platonicSolids.forEach(solid => {
+                    let totalGravity = new CANNON.Vec3(0, 0, 0);
+                    planetaryBodies.forEach(planet => {
+                        const planetPos = new CANNON.Vec3(planet.mesh.position.x, planet.mesh.position.y, planet.mesh.position.z);
+                        const solidPos = solid.body.position;
+                        const direction = new CANNON.Vec3().subVectors(planetPos, solidPos);
+                        const distance = direction.length();
+                        if (distance > 1) {
+                            const strength = (planet.mass * 100) / (distance * distance);
+                            direction.normalize();
+                            direction.scale(strength, direction);
+                            totalGravity.vadd(direction, totalGravity);
+                        }
+                    });
+                    solid.body.applyForce(totalGravity, solid.body.position);
+                });
+
+                // Collision detection and repulsion
+                for (let i = 0; i < planetaryBodies.length; i++) {
+                    const p1 = planetaryBodies[i];
+                    if (p1.name === 'Sun') continue;
+
+                    for (let j = i + 1; j < planetaryBodies.length; j++) {
+                        const p2 = planetaryBodies[j];
+                        if (p2.name === 'Sun') continue;
+
+                        const distance = p1.mesh.position.distanceTo(p2.mesh.position);
+                        const minSeparation = p1.size + p2.size + 0.5; // Add a small buffer
+
+                        if (distance < minSeparation) {
+                            const repulsionVector = new THREE.Vector3().subVectors(p1.mesh.position, p2.mesh.position).normalize();
+                            const overlap = minSeparation - distance;
+                            repulsionVector.multiplyScalar(overlap * 0.5);
+
+                            p1.mesh.position.add(repulsionVector);
+                            p2.mesh.position.sub(repulsionVector);
+                        }
+                    }
+                }
+                
+                // Check for zone intersections and play tones
+                planetaryBodies.forEach(body => {
+                    if (body.name !== 'Sun') {
+                        // Apply wobble to the orbit radius
+                        const wobbleFactor = Math.sin(time * body.wobbleSpeed + body.wobbleOffset) * 0.5 + 1;
+                        const wobbledRadius = body.orbitRadius * wobbleFactor;
+                        
+                        // Update orbit angle and position
+                        body.orbitAngle += body.speed;
+                        body.mesh.position.x = wobbledRadius * Math.cos(body.orbitAngle);
+                        body.mesh.position.y = body.baseY + Math.sin(time * body.wobbleSpeed) * body.size * 0.5;
+                        body.mesh.position.z = wobbledRadius * Math.sin(body.orbitAngle);
+                        body.mesh.rotation.y += body.speed * 5;
+
+                        // Check for zone intersections
+                        const planetBoundingBox = new THREE.Box3().setFromObject(body.mesh);
+                        solfeggioZones.forEach(zone => {
+                            if (planetBoundingBox.intersectsBox(zone.boundingBox)) {
+                                if (!zone.isPlaying) {
+                                    const duration = body.size * 0.5; // Duration is proportional to planet size
+                                    playTone(zone.frequency.hz, duration);
+                                    zone.isPlaying = true;
+                                    document.getElementById('freq-value').textContent = `${zone.frequency.hz} Hz`;
+                                    document.getElementById('freq-state').textContent = `${zone.frequency.name}`;
+                                    setTimeout(() => {
+                                        zone.isPlaying = false;
+                                    }, duration * 1000);
+                                }
+                            }
+                        });
+                    }
+                });
+
+                if (arpeggioGroup) {
+                    arpeggioGroup.rotation.y += particleSpeed * 2;
+                }
+                
+            } else {
+                world.gravity.set(0, -9.82, 0);
+            }
+            
+            // Particle Movement and Collision
+            if (hasInitializedMotion && floatingParticles) {
+                const positions = floatingParticles.geometry.attributes.position.array;
+                const particleSize = parseFloat(particleSizeSlider.value);
+
+                for (let i = 0; i < particleData.length; i++) {
+                    const particle = particleData[i];
+
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.z += particle.vz;
+
+                    // Wrap particles around the scene
+                    if (Math.abs(particle.x) > 30) particle.vx *= -1;
+                    if (Math.abs(particle.y) > 30) particle.vy *= -1;
+                    if (Math.abs(particle.z) > 30) particle.vz *= -1;
+
+                    positions[i * 3] = particle.x;
+                    positions[i * 3 + 1] = particle.y;
+                    positions[i * 3 + 2] = particle.z;
+
+                    // Collision detection with camera
+                    const distance = Math.sqrt(
+                        Math.pow(camera.position.x - particle.x, 2) +
+                        Math.pow(camera.position.y - particle.y, 2) +
+                        Math.pow(camera.position.z - particle.z, 2)
+                    );
+
+                    if (distance < particleSize + 0.5) {
+                        particleCollisionCount++;
+                        collisionCountElement.textContent = particleCollisionCount;
+                        // Reset particle position after collision
+                        particle.x = (Math.random() - 0.5) * 60;
+                        particle.y = (Math.random() - 0.5) * 60;
+                        particle.z = (Math.random() - 0.5) * 60;
+                    }
+                }
+                floatingParticles.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Sync physics and visuals
+            platonicSolids.forEach(solid => {
+                solid.mesh.position.copy(solid.body.position);
+                solid.mesh.quaternion.copy(solid.body.quaternion);
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        if (window && window.addEventListener) {
+            window.addEventListener('resize', () => {
+                if (camera) {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
+            });
+        }
+
+        // VR Button Logic
+        if (navigator.xr) {
+            navigator.xr.isSessionSupported('immersive-vr').then((supported) => {
+                if (supported) {
+                    vrButton.style.display = 'block';
+                }
+            });
+        }
+
+        vrButton.addEventListener('click', async () => {
+            if (vrSession) {
+                await vrSession.end();
+                vrSession = null;
+                if (renderer.xr) {
+                    renderer.setAnimationLoop(null);
+                }
+                animate();
+                updateStatus("Exited VR mode.");
+            } else {
+                try {
+                    const session = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
+                    vrSession = session;
+                    if (renderer.xr) {
+                        renderer.xr.setSession(session);
+                        renderer.setAnimationLoop(() => {
+                            renderer.render(scene, camera);
+                        });
+                    }
+                    uiPanel.style.display = 'none';
+                    updateStatus("Entered VR mode. Move your head to look around.");
+                    generateAndPlaceVRAffirmations();
+                    createVrMenu();
+                } catch (e) {
+                    console.error("Failed to start VR session:", e);
+                    updateStatus("VR not available or failed to start.");
+                }
+            }
+        });
+        
+        if (renderer && renderer.xr) {
+            renderer.xr.addEventListener('sessionend', () => {
+                uiPanel.style.display = 'flex';
+                vrAffirmations.forEach(affirmation => {
+                    scene.remove(affirmation);
+                    affirmation.geometry.dispose();
+                    affirmation.material.dispose();
+                });
+                vrAffirmations = [];
+            });
+        }
+
+        window.onload = () => {
+            initThreeJS();
+            initAuth();
+            animate();
+        };
+
+    </script>
+</body>
+</html>

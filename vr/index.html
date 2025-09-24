@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Spatial Healing Protocol - VR Experience</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            color: #fff;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #000428, #004e92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity 0.5s ease-out;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-content {
+            text-align: center;
+            max-width: 500px;
+            padding: 20px;
+        }
+
+        .loading-title {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #00ff88, #0088ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.3); }
+        }
+
+        .loading-subtitle {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            opacity: 0.8;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #00ff88;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .start-button {
+            background: linear-gradient(45deg, #00ff88, #0088ff);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 20px;
+        }
+
+        .start-button:hover {
+            transform: scale(1.05);
+        }
+
+        .start-button:active {
+            transform: scale(0.95);
+        }
+
+        .capabilities {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            font-size: 0.9em;
+        }
+
+        .capability {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+        }
+
+        #vr-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+
+        .error-message {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid #ff4444;
+            color: #ff8888;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        /* Enhanced Loading Screen Styles */
+        .progress-container {
+            width: 100%;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            position: relative;
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #0088ff);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .progress-text {
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #00ff88;
+            margin-top: 5px;
+        }
+
+        .current-file {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            border-left: 3px solid #00ff88;
+        }
+
+        .current-file-label {
+            font-size: 0.9em;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        .current-file-name {
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9em;
+            color: #00ff88;
+            word-break: break-all;
+        }
+
+        .loading-steps {
+            margin: 25px 0;
+            text-align: left;
+        }
+
+        .step {
+            padding: 8px 12px;
+            margin: 4px 0;
+            border-radius: 6px;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .step.pending {
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .step.loading {
+            background: rgba(0, 255, 136, 0.1);
+            border-left-color: #00ff88;
+            color: #00ff88;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .step.completed {
+            background: rgba(0, 255, 136, 0.15);
+            border-left-color: #00ff88;
+            color: #00ff88;
+        }
+
+        .step.error {
+            background: rgba(255, 0, 0, 0.1);
+            border-left-color: #ff4444;
+            color: #ff4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .loading-tips {
+            margin-top: 30px;
+            font-size: 0.9em;
+            opacity: 0.8;
+            min-height: 40px;
+        }
+
+        #loading-tip {
+            transition: opacity 0.5s ease;
+        }
+
+        /* Mobile optimizations */
+        @media (max-width: 768px) {
+            .loading-content {
+                padding: 15px;
+                max-width: 90%;
+            }
+
+            .loading-title {
+                font-size: 2em;
+            }
+
+            .step {
+                font-size: 0.8em;
+                padding: 6px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Enhanced Loading Screen -->
+    <div id="loading-screen">
+        <div class="loading-content">
+            <div class="loading-title">🔮 VR Healing Protocol</div>
+            <div class="loading-subtitle">Preparing your immersive healing experience...</div>
+
+            <!-- Progress Bar Placeholder -->
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                    <div class="progress-text" id="progress-text">0%</div>
+                </div>
+            </div>
+
+            <!-- Current File Loading Placeholder -->
+            <div class="current-file">
+                <div class="current-file-label">Loading:</div>
+                <div class="current-file-name" id="current-file-name">Initializing...</div>
+            </div>
+
+            <!-- Loading Steps Placeholder -->
+            <div class="loading-steps" id="loading-steps">
+                <div class="step pending" data-step="dependencies">📦 Loading Dependencies</div>
+                <div class="step pending" data-step="three">🎨 Three.js Graphics Engine</div>
+                <div class="step pending" data-step="audio">🎵 Spatial Audio System</div>
+                <div class="step pending" data-step="physics">⚡ Physics Engine</div>
+                <div class="step pending" data-step="geometry">🔷 Sacred Geometry</div>
+                <div class="step pending" data-step="particles">✨ Particle Systems</div>
+                <div class="step pending" data-step="vr">🥽 VR Interface</div>
+                <div class="step pending" data-step="complete">🌟 Ready to Heal</div>
+            </div>
+
+            <div class="loading-spinner"></div>
+
+            <div class="loading-tips">
+                <div id="loading-tip">💡 Tip: Use headphones for the best spatial audio experience</div>
+            </div>
+
+            <div class="capabilities" id="capabilities" style="display: none;">
+                <h3>Device Capabilities</h3>
+                <div class="capability">
+                    <span>WebXR Support:</span>
+                    <span id="cap-webxr">⏳</span>
+                </div>
+                <div class="capability">
+                    <span>WebGL2:</span>
+                    <span id="cap-webgl2">⏳</span>
+                </div>
+                <div class="capability">
+                    <span>Web Audio:</span>
+                    <span id="cap-audio">⏳</span>
+                </div>
+                <div class="capability">
+                    <span>Device Orientation:</span>
+                    <span id="cap-orientation">⏳</span>
+                </div>
+                <div class="capability">
+                    <span>Vibration:</span>
+                    <span id="cap-vibration">⏳</span>
+                </div>
+            </div>
+
+            <button class="start-button" id="start-button" style="display: none;" onclick="startVRExperience()">
+                🚀 Begin Healing Journey
+            </button>
+
+            <div id="error-container"></div>
+        </div>
+    </div>
+
+    <!-- VR Container -->
+    <div id="vr-container" data-auto-init="false"></div>
+
+    <!-- Instructions -->
+    <div id="instructions" style="position: fixed; bottom: 20px; left: 20px; background: rgba(0,0,0,0.8); padding: 15px; border-radius: 8px; max-width: 300px; font-size: 12px; display: none;">
+        <h4 style="margin: 0 0 10px 0; color: #00ff88;">🎮 Controls</h4>
+        <p><strong>VR Mode:</strong> Use controllers to interact with sacred geometries</p>
+        <p><strong>Desktop:</strong> Click and drag to look around, scroll to zoom</p>
+        <p><strong>Mobile:</strong> Touch to rotate, pinch to zoom, tap for healing effects</p>
+        <p><strong>Modes:</strong> Gentle → Balanced → Intense</p>
+    </div>
+
+    <script type="module">
+        // Import the VR application
+        import { initializeVRHealing, checkWebXRSupport, checkDeviceCapabilities } from './src/index.js';
+
+        let healingApp = null;
+
+        // Check capabilities and initialize
+        async function initialize() {
+            try {
+                // Update loading status
+                document.getElementById('loading-status').textContent = 'Checking device capabilities...';
+
+                // Check capabilities
+                const capabilities = checkDeviceCapabilities();
+                const webxrSupported = await checkWebXRSupport();
+
+                // Update capability display
+                updateCapabilityDisplay(capabilities, webxrSupported);
+
+                // Show capabilities
+                document.getElementById('capabilities').style.display = 'block';
+
+                // Update loading status
+                document.getElementById('loading-status').textContent = 'Ready to start healing experience';
+
+                // Show start button
+                document.getElementById('start-button').style.display = 'inline-block';
+
+            } catch (error) {
+                console.error('Initialization failed:', error);
+                showError('Failed to initialize: ' + error.message);
+            }
+        }
+
+        function updateCapabilityDisplay(capabilities, webxrSupported) {
+            document.getElementById('cap-webxr').textContent = webxrSupported ? '✅' : '❌';
+            document.getElementById('cap-webgl2').textContent = capabilities.webgl2 ? '✅' : '❌';
+            document.getElementById('cap-audio').textContent = capabilities.webAudio ? '✅' : '❌';
+            document.getElementById('cap-orientation').textContent = capabilities.deviceOrientation ? '✅' : '❌';
+            document.getElementById('cap-vibration').textContent = capabilities.vibration ? '✅' : '❌';
+        }
+
+        // Start VR experience
+        window.startVRExperience = async function() {
+            try {
+                document.getElementById('loading-status').textContent = 'Starting VR Healing Experience...';
+                document.getElementById('start-button').style.display = 'none';
+
+                // Initialize the healing app
+                healingApp = await initializeVRHealing({
+                    container: '#vr-container',
+                    autoStart: true,
+                    enableDebug: true,
+                    initialMode: 'balanced'
+                });
+
+                // Hide loading screen
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    document.getElementById('instructions').style.display = 'block';
+                }, 1000);
+
+                console.log('🌟 VR Healing Experience started successfully');
+
+            } catch (error) {
+                console.error('Failed to start VR experience:', error);
+                showError('Failed to start VR experience: ' + error.message);
+                document.getElementById('start-button').style.display = 'inline-block';
+            }
+        };
+
+        function showError(message) {
+            const errorContainer = document.getElementById('error-container');
+            errorContainer.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+
+        // Handle visibility changes
+        document.addEventListener('visibilitychange', function() {
+            if (healingApp) {
+                if (document.hidden) {
+                    console.log('⏸️ Page hidden, pausing experience');
+                } else {
+                    console.log('▶️ Page visible, resuming experience');
+                }
+            }
+        });
+
+        // Handle errors
+        window.addEventListener('error', function(event) {
+            console.error('Global error:', event.error);
+            showError('An error occurred: ' + event.error.message);
+        });
+
+        // Unhandled promise rejections
+        window.addEventListener('unhandledrejection', function(event) {
+            console.error('Unhandled promise rejection:', event.reason);
+            showError('System error: ' + event.reason);
+        });
+
+        // Demo loading sequence
+        async function demoLoadingSequence() {
+            const progressBar = document.getElementById('progress-fill');
+            const progressText = document.getElementById('progress-text');
+            const currentFileText = document.getElementById('current-file-name');
+            const loadingSteps = document.getElementById('loading-steps');
+
+            if (!progressBar || !progressText || !currentFileText || !loadingSteps) {
+                console.log('Loading UI elements not found, starting VR app directly');
+                initialize();
+                return;
+            }
+
+            const steps = [
+                { file: 'Checking device compatibility...', step: 'dependencies', delay: 800 },
+                { file: 'Loading Three.js graphics engine...', step: 'three', delay: 1200 },
+                { file: 'Initializing spatial audio system...', step: 'audio', delay: 900 },
+                { file: 'Setting up physics simulation...', step: 'physics', delay: 600 },
+                { file: 'Generating sacred geometry patterns...', step: 'geometry', delay: 1500 },
+                { file: 'Creating healing particle effects...', step: 'particles', delay: 800 },
+                { file: 'Configuring VR interface...', step: 'vr', delay: 700 },
+                { file: '🌟 Healing experience ready!', step: 'complete', delay: 500 }
+            ];
+
+            for (const [index, stepInfo] of steps.entries()) {
+                // Update current file
+                currentFileText.textContent = stepInfo.file;
+
+                // Update step status to loading
+                const stepElement = loadingSteps.querySelector(`[data-step="${stepInfo.step}"]`);
+                if (stepElement) {
+                    stepElement.className = 'step loading';
+                }
+
+                await new Promise(resolve => setTimeout(resolve, stepInfo.delay));
+
+                // Update progress
+                const progress = Math.round(((index + 1) / steps.length) * 100);
+                progressBar.style.width = `${progress}%`;
+                progressText.textContent = `${progress}%`;
+
+                // Mark step as completed
+                if (stepElement) {
+                    stepElement.className = 'step completed';
+                }
+
+                // Small delay before next step
+                await new Promise(resolve => setTimeout(resolve, 200));
+            }
+
+            // Hide loading screen and start VR app
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+                setTimeout(() => {
+                    document.getElementById('loading-screen').style.display = 'none';
+                    initialize();
+                }, 500);
+            }, 1000);
+        }
+
+        // Initialize when page loads
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', demoLoadingSequence);
+        } else {
+            demoLoadingSequence();
+        }
+
+        // Make app globally available for debugging
+        window.getHealingApp = () => healingApp;
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Particle System Test</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        #info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            z-index: 100;
+            max-width: 500px;
+        }
+
+        .success {
+            color: #00ff88;
+        }
+
+        .error {
+            color: #ff4444;
+        }
+
+        .warning {
+            color: #ffaa00;
+        }
+
+        #container {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        button {
+            background: #00ff88;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #00cc66;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>🧪 Particle System Test</h2>
+        <div id="status"></div>
+        <div style="margin-top: 20px;">
+            <button onclick="testParticleSystem()">Test Particle System</button>
+            <button onclick="testVRScene()">Test VR Scene</button>
+            <button onclick="testFullApp()">Test Full App</button>
+        </div>
+        <div id="results"></div>
+    </div>
+
+    <div id="container"></div>
+
+    <script type="module">
+        import * as THREE from './node_modules/three/build/three.module.js';
+
+        const statusDiv = document.getElementById('status');
+        const resultsDiv = document.getElementById('results');
+
+        function log(message, type = 'info') {
+            const p = document.createElement('p');
+            p.className = type;
+            p.textContent = message;
+            resultsDiv.appendChild(p);
+            console.log(message);
+        }
+
+        function clearResults() {
+            resultsDiv.innerHTML = '';
+        }
+
+        // Test particle system directly
+        window.testParticleSystem = async function() {
+            clearResults();
+            log('🧪 Testing Particle System directly...');
+
+            try {
+                // Import ParticleSystem
+                const { ParticleSystem } = await import('./src/systems/ParticleSystem.js');
+                log('✅ ParticleSystem module loaded', 'success');
+
+                // Create a scene for testing
+                const scene = new THREE.Scene();
+                log('✅ Three.js scene created', 'success');
+
+                // Create particle system instance
+                const particleSystem = new ParticleSystem(scene, {
+                    maxParticles: 1000,
+                    isMobile: false
+                });
+                log('✅ ParticleSystem instantiated', 'success');
+
+                // Test methods
+                if (typeof particleSystem.update === 'function') {
+                    particleSystem.update(0.016);
+                    log('✅ update() method works', 'success');
+                } else {
+                    log('❌ update() method not found', 'error');
+                }
+
+                if (typeof particleSystem.createHealingBurst === 'function') {
+                    particleSystem.createHealingBurst(new THREE.Vector3(0, 0, 0));
+                    log('✅ createHealingBurst() method works', 'success');
+                } else {
+                    log('❌ createHealingBurst() method not found', 'error');
+                }
+
+                if (typeof particleSystem.setMode === 'function') {
+                    particleSystem.setMode('gentle');
+                    log('✅ setMode() method works', 'success');
+                } else {
+                    log('❌ setMode() method not found', 'error');
+                }
+
+                // Test setMaxParticles
+                if (typeof particleSystem.setMaxParticles === 'function') {
+                    // Test different particle counts
+                    particleSystem.setMaxParticles(2000);
+                    if (particleSystem.maxParticles === 2000) {
+                        log('✅ setMaxParticles(2000) works', 'success');
+                    } else {
+                        log('❌ setMaxParticles(2000) failed', 'error');
+                    }
+
+                    // Test with mobile optimized count
+                    particleSystem.setMaxParticles(5000);
+                    if (particleSystem.poolSize === 5000) {
+                        log('✅ Pool size correctly set to 5000', 'success');
+                    } else {
+                        log('❌ Pool size not set correctly', 'error');
+                    }
+                } else {
+                    log('❌ setMaxParticles() method not found', 'error');
+                }
+
+                log('🎉 Particle System test completed successfully!', 'success');
+
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+                console.error(error);
+            }
+        };
+
+        // Test VR Scene with particle system
+        window.testVRScene = async function() {
+            clearResults();
+            log('🧪 Testing VR Scene with particle system...');
+
+            try {
+                // Import VRScene
+                const { VRScene } = await import('./src/scenes/VRScene.js');
+                log('✅ VRScene module loaded', 'success');
+
+                // Create container
+                const container = document.getElementById('container');
+
+                // Create VR scene instance
+                const vrScene = new VRScene(container);
+                log('✅ VRScene instantiated', 'success');
+
+                // Initialize VR scene
+                await vrScene.init();
+                log('✅ VRScene initialized', 'success');
+
+                // Check if particle system is initialized
+                if (vrScene.particleSystem) {
+                    log('✅ Particle system exists in VRScene', 'success');
+
+                    // Test particle system through VRScene
+                    if (typeof vrScene.particleSystem.update === 'function') {
+                        vrScene.particleSystem.update(0.016);
+                        log('✅ Particle system update() works through VRScene', 'success');
+                    }
+
+                    if (typeof vrScene.particleSystem.createHealingBurst === 'function') {
+                        vrScene.particleSystem.createHealingBurst(new THREE.Vector3(0, 1, 0));
+                        log('✅ Particle system createHealingBurst() works through VRScene', 'success');
+                    }
+                } else {
+                    log('⚠️ Particle system is null in VRScene', 'warning');
+                }
+
+                log('🎉 VR Scene test completed successfully!', 'success');
+
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+                console.error(error);
+            }
+        };
+
+        // Test full app initialization
+        window.testFullApp = async function() {
+            clearResults();
+            log('🧪 Testing Full VR Healing App...');
+
+            try {
+                // Import VRHealingApp
+                const { default: VRHealingApp } = await import('./src/VRHealingApp.js');
+                log('✅ VRHealingApp module loaded', 'success');
+
+                // Create app instance
+                const app = new VRHealingApp({
+                    container: '#container',
+                    autoStart: false
+                });
+                log('✅ VRHealingApp instantiated', 'success');
+
+                // Initialize app
+                await app.init();
+                log('✅ VRHealingApp initialized', 'success');
+
+                // Check VR scene
+                if (app.vrScene) {
+                    log('✅ VR Scene exists in app', 'success');
+
+                    // Check particle system
+                    if (app.vrScene.particleSystem) {
+                        log('✅ Particle system exists in app.vrScene', 'success');
+
+                        // Test particle system
+                        app.vrScene.particleSystem.update(0.016);
+                        log('✅ Particle system working in full app', 'success');
+                    } else {
+                        log('⚠️ Particle system is null in app.vrScene', 'warning');
+                    }
+                } else {
+                    log('❌ VR Scene is null in app', 'error');
+                }
+
+                log('🎉 Full app test completed!', 'success');
+
+            } catch (error) {
+                log('❌ Error: ' + error.message, 'error');
+                console.error('Full error:', error);
+            }
+        };
+
+        // Auto-run basic test on load
+        window.addEventListener('DOMContentLoaded', () => {
+            statusDiv.innerHTML = '<p class="success">Test page loaded. Click buttons to run tests.</p>';
+        });
+    </script>
+</body>
+</html>

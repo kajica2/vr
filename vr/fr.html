@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>WebXR Browser Frame</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: #111;
+            color: #fff;
+            overflow: hidden;
+        }
+        /* Style for the UI elements that are not part of the 3D scene */
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            height: 100%;
+        }
+        #info-box {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px 30px;
+            border-radius: 15px;
+            max-width: 600px;
+        }
+        #vr-button {
+            background: #007bff;
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 20px;
+        }
+        #vr-button:hover {
+            background: #0056b3;
+        }
+        /* Styles for the HTML content that will be displayed in the 3D scene */
+        #browser-ui {
+            width: 1280px;
+            height: 720px;
+            background-color: #222;
+            display: flex;
+            flex-direction: column;
+        }
+        #controls {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background-color: #333;
+            border-bottom: 1px solid #444;
+        }
+        #address-bar {
+            flex-grow: 1;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid #555;
+            background-color: #111;
+            color: #fff;
+            font-size: 16px;
+            margin: 0 10px;
+        }
+        .nav-btn {
+            background: #555;
+            border: none;
+            color: white;
+            font-size: 18px;
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 5px;
+            transition: background-color 0.3s;
+        }
+        .nav-btn:hover {
+            background: #777;
+        }
+        #content-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: #fff; /* White background for loading */
+        }
+        #loading-overlay {
+            position: absolute;
+            top: 50px; /* Below controls */
+            left: 0;
+            width: 100%;
+            height: calc(100% - 50px);
+            background: #fff;
+            color: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            transition: opacity 0.5s;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 2D UI for entering VR -->
+    <div id="ui-container">
+        <div id="info-box">
+            <h1>WebXR Browser Frame</h1>
+            <p>This experience allows you to browse websites in a virtual reality environment. Use your controller's laser pointer to click and interact with the page.</p>
+            <p>Optimized for Meta Quest 2 and other WebXR-compatible headsets.</p>
+            <button id="vr-button">Enter VR</button>
+        </div>
+    </div>
+
+    <!-- 3D HTML Content: This gets rendered into the scene -->
+    <div id="browser-ui" style="display: none;">
+        <div id="controls">
+            <button id="back-btn" class="nav-btn"><i class="fas fa-arrow-left"></i></button>
+            <button id="forward-btn" class="nav-btn"><i class="fas fa-arrow-right"></i></button>
+            <input type="text" id="address-bar" value="./index-dist.html">
+            <button id="go-btn" class="nav-btn"><i class="fas fa-check"></i></button>
+        </div>
+        <div style="position: relative; width: 100%; flex-grow: 1;">
+            <iframe id="content-frame" src="about:blank"></iframe>
+            <div id="loading-overlay">Loading...</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'https://cdn.skypack.dev/three@0.128.0';
+        import { CSS3DRenderer, CSS3DObject } from 'https://cdn.skypack.dev/three@0.128.0/examples/jsm/renderers/CSS3DRenderer.js';
+        import { VRButton } from 'https://cdn.skypack.dev/three@0.128.0/examples/jsm/webxr/VRButton.js';
+
+        let camera, scene, renderer;
+        let cssScene, cssRenderer;
+        let controller1, controller2;
+        let raycaster;
+
+        let browserPlane, loadingOverlay;
+        const tempMatrix = new THREE.Matrix4();
+        let INTERSECTION;
+
+        init();
+        animate();
+
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x101010);
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 1.6, 0);
+
+            // WebGL Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.xr.enabled = true;
+            document.body.appendChild(renderer.domElement);
+            
+            // Custom VR Button
+            const vrButtonElement = document.getElementById('vr-button');
+            vrButtonElement.addEventListener('click', () => {
+                const vrButton = VRButton.createButton(renderer);
+                vrButton.click();
+            });
+            renderer.xr.addEventListener('sessionstart', () => {
+                 document.getElementById('ui-container').style.display = 'none';
+            });
+            renderer.xr.addEventListener('sessionend', () => {
+                 document.getElementById('ui-container').style.display = 'flex';
+            });
+
+
+            // CSS3D Renderer for iframe
+            cssRenderer = new CSS3DRenderer();
+            cssRenderer.setSize(window.innerWidth, window.innerHeight);
+            cssRenderer.domElement.style.position = 'absolute';
+            cssRenderer.domElement.style.top = 0;
+            document.body.appendChild(cssRenderer.domElement);
+
+            // Create browser plane in 3D
+            const browserUI = document.getElementById('browser-ui');
+            browserUI.style.display = 'flex';
+            browserPlane = new CSS3DObject(browserUI);
+            browserPlane.position.set(0, 1.6, -2.5);
+            // Scale it down to a reasonable size in the VR world
+            const scale = 0.002;
+            browserPlane.scale.set(scale, scale, scale);
+            browserPlane.rotation.y = 0; // Face the user
+            scene.add(browserPlane);
+            
+            // Invisible plane for raycasting
+            const material = new THREE.MeshBasicMaterial({
+                color: 0x00ff00,
+                opacity: 0,
+                transparent: true,
+                blending: THREE.NoBlending,
+                side: THREE.DoubleSide
+            });
+            const geometry = new THREE.PlaneGeometry(1280 * scale, 720 * scale);
+            const hitTestPlane = new THREE.Mesh(geometry, material);
+            browserPlane.add(hitTestPlane); // Attach to the CSS3DObject
+
+            // Setup VR Controllers
+            controller1 = renderer.xr.getController(0);
+            controller1.addEventListener('selectstart', onSelectStart);
+            scene.add(controller1);
+
+            const controllerGrip1 = renderer.xr.getControllerGrip(0);
+            const model1 = createControllerModel();
+            controllerGrip1.add(model1);
+            scene.add(controllerGrip1);
+
+            // Laser pointer for controller
+            const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, 0, 0),
+                new THREE.Vector3(0, 0, -5)
+            ]);
+            const lineMaterial = new THREE.LineBasicMaterial({
+                color: 0x00aaff,
+                linewidth: 2
+            });
+            const laser = new THREE.Line(lineGeometry, lineMaterial);
+            controller1.add(laser);
+
+            raycaster = new THREE.Raycaster();
+
+            // UI Event Listeners
+            const addressBar = document.getElementById('address-bar');
+            const goBtn = document.getElementById('go-btn');
+            const backBtn = document.getElementById('back-btn');
+            const forwardBtn = document.getElementById('forward-btn');
+            const iframe = document.getElementById('content-frame');
+            loadingOverlay = document.getElementById('loading-overlay');
+
+            function navigate() {
+                let url = addressBar.value;
+                if (!url.startsWith('http://') && !url.startsWith('https://') && !url.startsWith('./') && !url.startsWith('/')) {
+                    url = 'https://' + url;
+                }
+                loadingOverlay.style.opacity = '1';
+                iframe.src = url;
+            }
+            
+            goBtn.addEventListener('click', navigate);
+            addressBar.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') navigate();
+            });
+            backBtn.addEventListener('click', () => iframe.contentWindow.history.back());
+            forwardBtn.addEventListener('click', () => iframe.contentWindow.history.forward());
+
+            iframe.addEventListener('load', () => {
+                loadingOverlay.style.opacity = '0';
+                // Update address bar in case of redirects
+                try {
+                   addressBar.value = iframe.contentWindow.location.href;
+                } catch(e) {
+                   console.warn("Could not access iframe location due to cross-origin restrictions.");
+                }
+            });
+            
+            // Initial page load
+            navigate();
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function createControllerModel() {
+            const geometry = new THREE.CylinderGeometry(0.01, 0.02, 0.08, 5);
+            geometry.rotateX(-Math.PI / 2);
+            const material = new THREE.MeshStandardMaterial({
+                color: 0xeeeeee,
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            return new THREE.Mesh(geometry, material);
+        }
+
+        function onSelectStart() {
+            if (INTERSECTION) {
+                // The 'click' is dispatched on the iframe itself.
+                // The browser handles converting this to the correct element inside the iframe.
+                const iframe = document.getElementById('content-frame');
+                iframe.focus(); // Important for keyboard events if any
+                
+                // We simulate a mouse click event.
+                const event = new MouseEvent('click', {
+                    bubbles: true,
+                    cancelable: true,
+                    view: window
+                });
+                
+                // We need to find the element that was actually hovered inside the iframe.
+                // This is a simplification; a real implementation would need to translate
+                // the intersection point to iframe coordinates. For many UIs, clicking the
+                // iframe itself is sufficient to trigger the focused element.
+                const element = document.elementFromPoint(
+                    (INTERSECTION.uv.x) * 1280, 
+                    (1-INTERSECTION.uv.y) * 720
+                );
+                if (element) {
+                    element.dispatchEvent(event);
+                } else {
+                    iframe.dispatchEvent(event);
+                }
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            cssRenderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            renderer.setAnimationLoop(render);
+        }
+
+        function render() {
+            // Find intersection with the invisible plane
+            tempMatrix.identity().extractRotation(controller1.matrixWorld);
+            raycaster.ray.origin.setFromMatrixPosition(controller1.matrixWorld);
+            raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
+
+            const intersects = raycaster.intersectObjects(browserPlane.children, false);
+
+            if (intersects.length > 0) {
+                // Save the intersection point if we hit the plane
+                INTERSECTION = intersects[0];
+            } else {
+                INTERSECTION = null;
+            }
+
+            renderer.render(scene, camera);
+            cssRenderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>
+
